@@ -1,7 +1,7 @@
 "use client";
 const categories = [
-  { name: "Saree", hi: "साड़ी", bg: "#f4ded6", color: "#a54d43", path: <><path d="M22 14h30l7 10-6 5-5-5v8l8 29H20l7-29v-8l-5 5-6-5z"/><path d="M27 14c1 12 12 19 26 23M26 19c4 18 15 29 28 35M22 56h32M32 58h2m5 0h2m5 0h2"/></> },
-  { name: "Kurti", hi: "कुर्ती", bg: "#f3e8cf", color: "#9c6c2d", path: <><path d="M26 12h24l12 10-6 12-6-4 4 32H22l4-32-6 4-6-12z"/><path d="M31 12c0 10 14 10 14 0M38 21v13M24 55h28"/></> },
+  { name: "Saree", hi: "साड़ी", bg: "#f4ded6", color: "#a54d43", path: <><path d="M25 15h22l7 8-5 5-4-4v7l9 31H22l8-31v-7l-4 4-5-5z"/><path d="M27 16c-9 4-13 12-12 23l3 14 7-3-2-12c0-5 2-9 5-12M27 16c4 12 11 19 22 24M25 21c4 15 13 25 26 30M23 57h29M30 35l-3 22m9-16-2 16m8-12 1 12"/></> },
+  { name: "Kurti", hi: "कुर्ती", bg: "#f3e8cf", color: "#9c6c2d", path: <><path d="M27 12h22l13 10-6 12-6-4v25l4 7H22l4-7V30l-6 4-6-12z"/><path d="M32 12c0 8 12 8 12 0M38 20v15M35 26h6M26 48v7m24-7v7M25 58h26"/></> },
   { name: "Shirt", hi: "शर्ट", bg: "#dceae1", color: "#427660", path: <><path d="M27 12h22l13 10-6 12-6-4v32H26V30l-6 4-6-12z"/><path d="M27 12l11 10 11-10M38 22v40M43 31h4M43 38h4M43 45h4"/></> },
   { name: "Pant", hi: "पैंट", bg: "#dce8ed", color: "#547b92", path: <><path d="M24 12h28l3 50H42l-4-29-4 29H21z"/><path d="M24 19h28M38 19v14M27 12v7M49 12v7"/></> },
   { name: "Kids", hi: "बच्चे", bg: "#f3dfe5", color: "#ae6075", path: <><path d="M17 18h15l7 6-4 7-4-3v18H18V28l-4 3-4-7zM45 18h17l2 28h-8l-2-15-2 15h-8z"/><path d="M21 18c0 6 8 6 8 0M20 38h9M46 24h17M22 54h32M26 58h24"/><circle cx="25" cy="32" r="2"/></> },
