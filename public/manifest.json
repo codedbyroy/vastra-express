@@ -1,0 +1,10 @@
+{
+  "name": "Vastra Express",
+  "short_name": "Vastra Express",
+  "description": "Clothes for the whole family",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#e11d48",
+  "icons": [{ "src": "/favicon.ico", "sizes": "any", "type": "image/x-icon" }]
+}
