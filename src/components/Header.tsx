@@ -1,8 +1,26 @@
 "use client";
 import Link from "next/link";
-import { Search, ShoppingBag, Package, Settings2 } from "lucide-react";
+import { Search, ShoppingBag, Package, Home, Grid2X2 } from "lucide-react";
 import { useCart } from "./CartProvider";
+
 export default function Header({ search = "", onSearch }: { search?: string; onSearch?: (value: string) => void }) {
   const { items, language, toggleLanguage, setOpen } = useCart();
-  return <header className="sticky top-0 z-30 bg-white shadow-sm"><div className="bg-[#263e37] py-1.5 text-center text-[10px] font-semibold tracking-[.18em] text-white sm:text-xs">YOUR VILLAGE. YOUR STYLE. &nbsp; • &nbsp; आपके गाँव की अपनी दुकान</div><div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-3 sm:gap-6 sm:px-8"><Link href="/" className="mr-auto leading-none"><span className="block font-serif text-xl font-bold tracking-tight text-[#263e37] sm:text-2xl">VASTRA <span className="text-[#cf6b40]">EXPRESS</span></span><span className="mt-1 block text-[10px] tracking-[.18em] text-[#777]">वस्त्र एक्सप्रेस · APNI DUKAAN</span></Link><button onClick={toggleLanguage} className="rounded-full border border-[#d5a577] bg-[#fff8ef] px-3 py-2 text-xs font-bold text-[#704529]" aria-label="Change language">{language === "en" ? "हिंदी / EN" : "हिंदी / EN ✓"}</button><Link href="/orders" className="flex flex-col items-center text-[10px] font-bold text-[#263e37]"><Package size={20}/><span>ORDERS</span></Link><Link href="/admin" className="flex flex-col items-center text-[10px] font-bold text-[#263e37]"><Settings2 size={20}/><span>ADMIN</span></Link><button onClick={() => setOpen(true)} className="relative flex flex-col items-center text-[10px] font-bold text-[#263e37]"><ShoppingBag size={20}/><span>CART</span><span className="absolute -right-2 -top-1 rounded-full bg-[#cf6b40] px-1.5 text-[10px] text-white">{items.reduce((sum, item) => sum + item.qty, 0)}</span></button><div className="order-last flex w-full items-center gap-2 rounded-full bg-[#f5f3ee] px-4 py-2.5 text-[#777] sm:order-none sm:mx-auto sm:w-72"><Search size={18}/><input value={search} onChange={e => onSearch?.(e.target.value)} placeholder="Search कपड़े, sarees, kurtis..." aria-label="Search products" className="w-full bg-transparent text-sm outline-none" /></div></div></header>;
+  const count = items.reduce((sum, item) => sum + item.qty, 0);
+  return <>
+    <header className="sticky top-0 z-30 border-b border-[#e8e2d8] bg-[#fffdf9]/95 shadow-sm backdrop-blur">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-3 sm:gap-6 sm:px-8">
+        <Link href="/" className="mr-auto leading-none sm:mr-0"><span className="block font-serif text-xl font-black tracking-tight text-[#203c33] sm:text-2xl">VASTRA <span className="text-[#be5d3d]">EXPRESS</span></span><span className="mt-1 block text-[9px] font-bold tracking-[.18em] text-[#777]">वस्त्र एक्सप्रेस · APNI DUKAAN</span></Link>
+        <div className="order-last flex w-full items-center gap-2 rounded-full border border-[#e8e2d8] bg-[#f7f5f0] px-4 py-2.5 text-[#66736b] sm:order-none sm:mx-auto sm:max-w-md"> <Search size={18}/>{onSearch ? <input value={search} onChange={e => onSearch(e.target.value)} placeholder="Search कपड़े, sarees, kurtis..." aria-label="Search products" className="w-full bg-transparent text-sm outline-none" /> : <Link href="/" className="w-full text-sm">Search कपड़े, sarees, kurtis...</Link>}</div>
+        <button onClick={toggleLanguage} aria-label="Change language" aria-pressed={language === "hi"} className="rounded-full border border-[#d0b8a5] bg-[#fff7ec] px-3 py-2 text-xs font-bold text-[#684534]">हिंदी / EN</button>
+        <Link href="/orders" className="hidden items-center gap-1.5 text-xs font-bold sm:flex"><Package size={19}/> Orders</Link>
+        <button onClick={() => setOpen(true)} className="relative flex items-center gap-1.5 text-xs font-bold" aria-label={`Open bag, ${count} items`}><ShoppingBag size={21}/><span className="hidden sm:inline">Bag</span><span className="absolute -right-2 -top-2 min-w-4 rounded-full bg-[#c45e3c] px-1 text-center text-[10px] leading-4 text-white">{count}</span></button>
+      </div>
+    </header>
+    <nav aria-label="Mobile navigation" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-[#e8e2d8] bg-[#fffdf9] pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgba(30,50,40,0.08)] sm:hidden">
+      <Link href="/" className="flex flex-col items-center gap-1 py-2 text-[10px] font-bold"><Home size={20}/>Home</Link>
+      <Link href="/#categories" className="flex flex-col items-center gap-1 py-2 text-[10px] font-bold"><Grid2X2 size={20}/>Categories</Link>
+      <Link href="/orders" className="flex flex-col items-center gap-1 py-2 text-[10px] font-bold"><Package size={20}/>Orders</Link>
+      <button onClick={() => setOpen(true)} className="flex flex-col items-center gap-1 py-2 text-[10px] font-bold"><ShoppingBag size={20}/>Bag ({count})</button>
+    </nav>
+  </>;
 }
