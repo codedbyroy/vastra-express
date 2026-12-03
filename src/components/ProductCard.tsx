@@ -2,7 +2,7 @@
 "use client";
 import { useState } from "react";
 import { useCart } from "./CartProvider";
-export type Product = { id: string; title: string; titleHi: string; description: string; descriptionHi: string; category: string; price: number; mrp: number; sizes: string | string[]; colors: string | string[]; images: string | string[]; inStock: boolean; isNewArrival: boolean };
+export type Product = { id: string; title: string; titleHi: string; description: string; descriptionHi: string; category: string; price: number; mrp: number; sizes: string | string[]; colors: string | string[]; images: string | string[]; inStock: boolean; isNewArrival: boolean; createdAt?: string };
 export function list(value: string | string[]): string[] { if (Array.isArray(value)) return value; try { const parsed = JSON.parse(value); return Array.isArray(parsed) ? parsed : []; } catch { return []; } }
 export default function ProductCard({ product, onDetails }: { product: Product; onDetails: (product: Product) => void }) {
  const { add, language } = useCart(); const sizes = list(product.sizes), colors = list(product.colors), image = list(product.images)[0] || "/placeholder.svg"; const [size, setSize] = useState(sizes.length ? "" : "Free Size"); const [color, setColor] = useState(colors[0] || ""); const off = product.mrp > product.price ? Math.round((1 - product.price / product.mrp) * 100) : 0;
