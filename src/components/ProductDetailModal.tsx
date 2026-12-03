@@ -2,6 +2,31 @@
 "use client";
 import { useState } from "react";
 import { X } from "lucide-react";
-import ProductCard, { Product, list } from "./ProductCard";
+import { Product, list } from "./ProductCard";
 import { useCart } from "./CartProvider";
-export default function ProductDetailModal({ product, onClose }: { product: Product | null; onClose: () => void }) { const { language } = useCart(); const [imageIndex, setImageIndex] = useState(0); if (!product) return null; return <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={onClose}><div role="dialog" aria-modal="true" aria-label={product.title} onClick={e => e.stopPropagation()} className="relative max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white p-5"><button onClick={onClose} className="absolute right-3 top-3 z-10 rounded-full bg-white p-2 shadow" aria-label="Close"><X size={20}/></button><div className="grid gap-5 sm:grid-cols-2"><div><div className="flex gap-2 overflow-x-auto" aria-label="Product image gallery">{list(product.images).map((image, index) => <button key={image} onClick={() => setImageIndex(index)} aria-label={`View image ${index + 1}`} aria-pressed={imageIndex === index} className="min-h-11 min-w-11 overflow-hidden rounded border"><img src={image} alt="" className="h-14 w-14 object-cover" /></button>)}</div><ProductCard key={`${product.id}-${imageIndex}`} product={{...product, images: [list(product.images)[imageIndex] || list(product.images)[0] || "/placeholder.svg"]}} onDetails={() => {}}/></div><div className="pt-4"><p className="text-xs font-bold uppercase tracking-widest text-[#b46f50]">Made for everyday</p><h2 className="mt-2 font-serif text-2xl font-bold text-[#263e37]">{language === "hi" ? product.titleHi : product.title}</h2><p className="mt-4 text-sm leading-7 text-[#777]">{language === "hi" ? product.descriptionHi : product.description}</p><div className="mt-4 space-y-3 text-sm"><p><strong>Size guide / आकार:</strong> Available sizes: {list(product.sizes).join(", ") || "Free Size"}. Measurements are not available yet.</p><p><strong>Material / कपड़ा:</strong> See product description for available details.</p><p><strong>Delivery / डिलीवरी:</strong> Delivery details are confirmed at checkout.</p></div><p className="mt-5 rounded-lg bg-[#f5f1e9] p-3 text-sm text-[#4d6559]">Select a size and colour, then tap + Add. / आकार और रंग चुनें, फिर जोड़ें।</p></div></div></div></div>; }
+
+export default function ProductDetailModal({ product, onClose }: { product: Product | null; onClose: () => void }) {
+ const { language, add } = useCart();
+ const [imageIndex, setImageIndex] = useState(0);
+ const sizes = product ? list(product.sizes) : [];
+ const colors = product ? list(product.colors) : [];
+ const [size, setSize] = useState(sizes.length ? "" : "Free Size");
+ const [color, setColor] = useState(colors[0] || "");
+ if (!product) return null;
+ const images = list(product.images);
+ const image = images[imageIndex] || images[0] || "/placeholder.svg";
+ return <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
+  <div role="dialog" aria-modal="true" aria-label={product.title} onClick={e => e.stopPropagation()} className="relative flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl bg-white">
+   <button onClick={onClose} className="absolute right-3 top-3 z-10 rounded-full bg-white p-2 shadow" aria-label="Close"><X size={20}/></button>
+   <div className="overflow-y-auto p-5"><div className="grid gap-5 sm:grid-cols-2"><div>
+    <img src={image} alt={language === "hi" ? product.titleHi : product.title} className="aspect-[4/5] w-full rounded-xl bg-[#f3eee6] object-cover" />
+    <div className="mt-2 flex gap-2 overflow-x-auto" aria-label="Product image gallery">{images.map((src, index) => <button key={`${src}-${index}`} onClick={() => setImageIndex(index)} aria-label={`View image ${index + 1}`} aria-pressed={imageIndex === index} className={`min-h-11 min-w-11 overflow-hidden rounded border ${imageIndex === index ? "ring-2 ring-[#263e37]" : ""}`}><img src={src} alt="" className="h-14 w-14 object-cover" /></button>)}</div>
+   </div><div><p className="text-xs font-bold uppercase tracking-widest text-[#b46f50]">{product.category}</p><h2 className="mt-2 font-serif text-2xl font-bold text-[#263e37]">{language === "hi" ? product.titleHi : product.title}</h2><p className="mt-2 text-xl font-bold">₹{product.price}</p><p className="mt-4 text-sm leading-7 text-[#555]">{language === "hi" ? product.descriptionHi : product.description}</p>
+    <div className="mt-4 space-y-3 text-sm"><p><strong>Measurements / नाप:</strong> {sizes.join(", ") || "Free Size"}. Detailed measurements are unavailable / विस्तृत नाप उपलब्ध नहीं है।</p><p><strong>Material / कपड़ा:</strong> Material details are not listed separately / कपड़े की जानकारी अलग से उपलब्ध नहीं है।</p><p><strong>Delivery / डिलीवरी:</strong> Enter your delivery address at checkout. Delivery dates and charges are not available here / चेकआउट पर पता भरें। तारीख और शुल्क यहाँ उपलब्ध नहीं हैं।</p></div>
+    {sizes.length > 0 && <fieldset className="mt-4"><legend className="text-sm font-bold">Size / आकार</legend><div className="mt-2 flex flex-wrap gap-2">{sizes.map(s => <button key={s} onClick={() => setSize(s)} aria-pressed={size === s} className={`min-h-11 min-w-11 rounded border px-3 text-sm ${size === s ? "border-[#263e37] bg-[#263e37] text-white" : "border-[#ccc]"}`}>{s}</button>)}</div></fieldset>}
+    {colors.length > 0 && <fieldset className="mt-4"><legend className="text-sm font-bold">Colour / रंग</legend><div className="mt-2 flex flex-wrap gap-2">{colors.map(c => <button key={c} onClick={() => setColor(c)} aria-label={`Color ${c}`} aria-pressed={color === c} className="flex h-11 w-11 items-center justify-center"><span className={`h-6 w-6 rounded-full border-2 border-white ${color === c ? "ring-2 ring-[#263e37]" : "ring-1 ring-[#ddd]"}`} style={{ backgroundColor: c }}/></button>)}</div></fieldset>}
+   </div></div></div>
+   <div className="border-t bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"><button disabled={!product.inStock || !size} onClick={() => { add({ productId: product.id, title: product.title, titleHi: product.titleHi, price: product.price, mrp: product.mrp, image, size, color, qty: 1 }); onClose(); }} className="min-h-11 w-full rounded-lg bg-[#263e37] p-3 text-sm font-bold text-white disabled:opacity-40">{product.inStock ? (size ? `ADD TO BAG / जोड़ें · ₹${product.price}` : "SELECT SIZE / आकार चुनें") : "OUT OF STOCK / उपलब्ध नहीं"}</button></div>
+  </div>
+ </div>;
+}

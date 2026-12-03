@@ -3,14 +3,14 @@ import Link from "next/link";
 import { Search, ShoppingBag, Package, Home, Grid2X2 } from "lucide-react";
 import { useCart } from "./CartProvider";
 
-export default function Header({ search = "", onSearch }: { search?: string; onSearch?: (value: string) => void }) {
+export default function Header({ search = "", onSearch, suggestions = [] }: { search?: string; onSearch?: (value: string) => void; suggestions?: string[] }) {
   const { items, language, toggleLanguage, setOpen } = useCart();
   const count = items.reduce((sum, item) => sum + item.qty, 0);
   return <>
     <header className="sticky top-0 z-30 border-b border-[#e8e2d8] bg-[#fffdf9]/95 shadow-sm backdrop-blur">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-3 sm:gap-6 sm:px-8">
         <Link href="/" className="mr-auto leading-none sm:mr-0"><span className="block font-serif text-xl font-black tracking-tight text-[#203c33] sm:text-2xl">VASTRA <span className="text-[#be5d3d]">EXPRESS</span></span><span className="mt-1 block text-[9px] font-bold tracking-[.18em] text-[#777]">वस्त्र एक्सप्रेस · APNI DUKAAN</span></Link>
-        <div className="order-last flex w-full items-center gap-2 rounded-full border border-[#e8e2d8] bg-[#f7f5f0] px-4 py-2.5 text-[#66736b] sm:order-none sm:mx-auto sm:max-w-md"> <Search size={18}/>{onSearch ? <input value={search} onChange={e => onSearch(e.target.value)} placeholder="Search कपड़े, sarees, kurtis..." aria-label="Search products" className="w-full bg-transparent text-sm outline-none" /> : <Link href="/" className="w-full text-sm">Search कपड़े, sarees, kurtis...</Link>}</div>
+        <div className="order-last flex w-full items-center gap-2 rounded-full border border-[#e8e2d8] bg-[#f7f5f0] px-4 py-2.5 text-[#66736b] sm:order-none sm:mx-auto sm:max-w-md"> <Search size={18}/>{onSearch ? <><input list="product-search-suggestions" value={search} onChange={e => onSearch(e.target.value)} placeholder="Search कपड़े, sarees, kurtis..." aria-label="Search products" className="w-full bg-transparent text-sm outline-none" /><datalist id="product-search-suggestions">{suggestions.map(suggestion => <option key={suggestion} value={suggestion} />)}</datalist></> : <Link href="/" className="w-full text-sm">Search कपड़े, sarees, kurtis...</Link>}</div>
         <button onClick={toggleLanguage} aria-label="Change language" aria-pressed={language === "hi"} className="rounded-full border border-[#d0b8a5] bg-[#fff7ec] px-3 py-2 text-xs font-bold text-[#684534]">हिंदी / EN</button>
         <Link href="/orders" className="hidden items-center gap-1.5 text-xs font-bold sm:flex"><Package size={19}/> Orders</Link>
         <button onClick={() => setOpen(true)} className="relative flex items-center gap-1.5 text-xs font-bold" aria-label={`Open bag, ${count} items`}><ShoppingBag size={21}/><span className="hidden sm:inline">Bag</span><span className="absolute -right-2 -top-2 min-w-4 rounded-full bg-[#c45e3c] px-1 text-center text-[10px] leading-4 text-white">{count}</span></button>
