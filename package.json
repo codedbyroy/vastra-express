@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@prisma/client": "^7.10.1",
+    "@prisma/client": "^6.6.0",
     "jose": "^6.2.19",
     "lucide-react": "^1.87.0",
     "next": "16.5.0",
@@ -27,7 +27,7 @@
     "@types/web-push": "^3.6.4",
     "eslint": "^10",
     "eslint-config-next": "16.5.0",
-    "prisma": "^8.0.0-rc.39",
+    "prisma": "^6.6.0",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.15",
     "typescript": "^5"
