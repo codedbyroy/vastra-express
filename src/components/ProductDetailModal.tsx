@@ -1,12 +1,33 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { Product, list } from "./ProductCard";
 import { useCart } from "./CartProvider";
 
 export default function ProductDetailModal({ product, onClose }: { product: Product | null; onClose: () => void }) {
  const { language, add } = useCart();
+ const dialogRef = useRef<HTMLDivElement>(null);
+ const closeRef = useRef(onClose);
+ useEffect(() => { closeRef.current = onClose; }, [onClose]);
+ useEffect(() => {
+  if (!product) return;
+  const previous = document.activeElement as HTMLElement | null;
+  const dialog = dialogRef.current;
+  const focusable = () => Array.from(dialog?.querySelectorAll<HTMLElement>('button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])') || []).filter(el => el.getClientRects().length > 0);
+  (focusable()[0] || dialog)?.focus();
+  const handleKey = (event: KeyboardEvent) => {
+   if (event.key === "Escape") { event.preventDefault(); closeRef.current(); }
+   if (event.key !== "Tab") return;
+   const elements = focusable();
+   if (!elements.length) { event.preventDefault(); dialog?.focus(); return; }
+   const first = elements[0], last = elements[elements.length - 1];
+   if (event.shiftKey && (document.activeElement === first || !dialog?.contains(document.activeElement))) { event.preventDefault(); last.focus(); }
+   else if (!event.shiftKey && (document.activeElement === last || !dialog?.contains(document.activeElement))) { event.preventDefault(); first.focus(); }
+  };
+  document.addEventListener("keydown", handleKey);
+  return () => { document.removeEventListener("keydown", handleKey); previous?.focus(); };
+ }, [product]);
  const [imageIndex, setImageIndex] = useState(0);
  const sizes = product ? list(product.sizes) : [];
  const colors = product ? list(product.colors) : [];
@@ -16,7 +37,7 @@ export default function ProductDetailModal({ product, onClose }: { product: Prod
  const images = list(product.images);
  const image = images[imageIndex] || images[0] || "/placeholder.svg";
  return <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
-  <div role="dialog" aria-modal="true" aria-label={product.title} onClick={e => e.stopPropagation()} className="relative flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl bg-white">
+  <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={product.title} onClick={e => e.stopPropagation()} className="relative flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl bg-white">
    <button onClick={onClose} className="absolute right-3 top-3 z-10 rounded-full bg-white p-2 shadow" aria-label="Close"><X size={20}/></button>
    <div className="overflow-y-auto p-5"><div className="grid gap-5 sm:grid-cols-2"><div>
     <img src={image} alt={language === "hi" ? product.titleHi : product.title} className="aspect-[4/5] w-full rounded-xl bg-[#f3eee6] object-cover" />
