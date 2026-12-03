@@ -1,0 +1,89 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "sqlite"
+  url = env("DATABASE_URL")
+}
+model User {
+  id String @id @default(cuid())
+  phone String @unique
+  name String
+  role String @default("CUSTOMER")
+  totalSpent Int @default(0)
+  orderCount Int @default(0)
+  lastOrderAt DateTime?
+  createdAt DateTime @default(now())
+  addresses Address[]
+  orders Order[]
+  pushSubs PushSubscription[]
+}
+model Address {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields: [userId], references: [id])
+  houseName String
+  landmark String
+  mohalla String
+  village String
+  phone String
+  isDefault Boolean @default(true)
+  createdAt DateTime @default(now())
+  @@index([userId])
+}
+model Product {
+  id String @id @default(cuid())
+  title String
+  titleHi String
+  description String
+  descriptionHi String
+  category String
+  mrp Int
+  price Int
+  sizes String
+  colors String
+  images String
+  inStock Boolean @default(true)
+  isNewArrival Boolean @default(false)
+  soldCount Int @default(0)
+  createdAt DateTime @default(now())
+}
+model Offer {
+  id String @id @default(cuid())
+  title String
+  titleHi String
+  code String @unique
+  discountPct Int @default(0)
+  flatDiscount Int @default(0)
+  minOrder Int @default(0)
+  isActive Boolean @default(true)
+  bannerColor String @default("#e11d48")
+  createdAt DateTime @default(now())
+}
+model Order {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields: [userId], references: [id])
+  addressSnapshot String
+  itemsSnapshot String
+  subtotal Int
+  discount Int @default(0)
+  total Int
+  paymentMethod String
+  paymentStatus String @default("PENDING")
+  razorpayOrderId String?
+  razorpayPaymentId String?
+  status String @default("PLACED")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([userId])
+}
+model PushSubscription {
+  id String @id @default(cuid())
+  userId String?
+  user User? @relation(fields: [userId], references: [id])
+  endpoint String @unique
+  p256dh String
+  auth String
+  createdAt DateTime @default(now())
+}
