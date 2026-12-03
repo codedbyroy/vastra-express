@@ -1,69 +1,17 @@
-import Image from "next/image";
-
-export default function Home() {
-  return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
-  );
+"use client";
+import { useEffect, useMemo, useState } from "react";
+import { ArrowRight, Bell, Heart, RefreshCw, ShieldCheck, Truck } from "lucide-react";
+import { CartProvider, useCart } from "@/components/CartProvider";
+import Header from "@/components/Header";
+import CategoryDiagramGrid from "@/components/CategoryDiagramGrid";
+import ProductCard, { Product } from "@/components/ProductCard";
+import ProductDetailModal from "@/components/ProductDetailModal";
+import CheckoutDrawer from "@/components/CheckoutDrawer";
+function Storefront() {
+ const [products, setProducts] = useState<Product[]>([]); const [category, setCategory] = useState(""); const [search, setSearch] = useState(""); const [selected, setSelected] = useState<Product | null>(null); const [error, setError] = useState(""); const [notice, setNotice] = useState(""); const { language } = useCart();
+ useEffect(() => { fetch("/api/products").then(r => { if (!r.ok) throw new Error(); return r.json(); }).then(data => setProducts(data.products)).catch(() => setError("Could not load products / सामान लोड नहीं हुआ")); }, []);
+ const visible = useMemo(() => products.filter(p => (!category || p.category.toLowerCase() === category.toLowerCase()) && (!search || `${p.title} ${p.titleHi} ${p.category}`.toLowerCase().includes(search.toLowerCase()))), [products, category, search]); const arrivals = products.filter(p => p.isNewArrival);
+ async function subscribe() { try { if (!("serviceWorker" in navigator) || !("PushManager" in window)) throw new Error("Notifications are not supported on this device."); const key = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY; if (!key) throw new Error("Notifications are not configured yet."); const registration = await navigator.serviceWorker.getRegistration(); if (!registration) throw new Error("Notifications are not configured yet."); const permission = await Notification.requestPermission(); if (permission !== "granted") throw new Error("Notification permission was not granted."); const padding = "=".repeat((4 - key.length % 4) % 4); const raw = atob((key + padding).replace(/-/g, "+").replace(/_/g, "/")); const subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(raw, c => c.charCodeAt(0)) }); const res = await fetch("/api/push/subscribe", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(subscription) }); if (!res.ok) throw new Error("Notification subscription is unavailable."); setNotice("Notifications enabled / सूचनाएँ चालू हैं"); } catch (e) { setNotice(e instanceof Error ? e.message : "Notifications unavailable"); } }
+ return <div className="min-h-screen bg-[#fffdf9] text-[#263e37]"><Header search={search} onSearch={setSearch}/><main><section className="relative overflow-hidden bg-[#e9d7c0]"><div className="mx-auto grid min-h-[300px] max-w-7xl items-center gap-4 px-6 py-10 sm:grid-cols-2 sm:px-10"><div className="relative z-10"><p className="mb-3 text-xs font-bold uppercase tracking-[.25em] text-[#a65d42]">The village style edit · गाँव की पसंद</p><h1 className="font-serif text-4xl font-bold leading-tight sm:text-6xl">Everyday style,<br/><span className="italic text-[#ad6448]">closer to home.</span></h1><p className="mt-4 max-w-md text-sm leading-6 text-[#5d6253] sm:text-base">सुंदर कपड़े, सही दाम — for every day and every celebration.</p><a href="#categories" className="mt-6 inline-flex items-center gap-2 rounded bg-[#263e37] px-5 py-3 text-xs font-bold tracking-wider text-white">EXPLORE COLLECTION <ArrowRight size={16}/></a></div><div aria-hidden="true" className="relative hidden h-64 items-center justify-center sm:flex"><div className="absolute h-60 w-60 rounded-full border border-[#c28d6e]/40"/><div className="absolute h-48 w-48 rounded-full bg-[#c68365]/25"/><div className="rotate-[-12deg] rounded-t-full bg-[#c96f4f] px-12 py-16 font-serif text-5xl text-[#f8e8d5] shadow-xl">वस्त्र</div><span className="absolute bottom-0 right-4 font-serif text-6xl italic text-[#946b52]/30">apna style</span></div></div><div className="bg-[#c67551] py-2 text-center text-xs font-bold tracking-widest text-white">MADE FOR YOUR EVERYDAY &nbsp; ✦ &nbsp; हर दिन के लिए खास</div></section><div className="mx-auto max-w-7xl px-4 sm:px-8"><section id="categories" className="py-10"><div className="mb-5 flex items-end justify-between"><div><p className="text-xs font-bold uppercase tracking-[.2em] text-[#c67551]">Find your favourite</p><h2 className="mt-1 font-serif text-3xl font-bold">Shop by category <span className="text-lg font-normal text-[#8c8b7c]">/ अपनी पसंद चुनें</span></h2></div>{category && <button onClick={() => setCategory("")} className="text-xs font-bold text-[#bd6c4c]">CLEAR FILTER</button>}</div><CategoryDiagramGrid selected={category} onSelect={value => { setCategory(value); document.getElementById("all-products")?.scrollIntoView({ behavior: "smooth" }); }}/></section><section className="border-y border-[#ede7dd] py-8"><div className="mb-5 flex items-end justify-between"><div><p className="text-xs font-bold uppercase tracking-[.2em] text-[#c67551]">Fresh finds, just for you</p><h2 className="mt-1 font-serif text-3xl font-bold">New stock today <span className="text-lg font-normal text-[#8c8b7c]">/ नया माल</span></h2></div><a href="#all-products" className="text-xs font-bold text-[#bd6c4c]">VIEW ALL →</a></div>{arrivals.length ? <div className="grid auto-cols-[70%] grid-flow-col gap-4 overflow-x-auto pb-3 sm:auto-cols-[30%] lg:auto-cols-[22%]">{arrivals.map(p => <ProductCard key={p.id} product={p} onDetails={setSelected}/>)}</div> : <p className="py-4 text-sm text-[#888]">New arrivals will appear here / नया माल जल्द आएगा</p>}</section><section id="all-products" className="py-10"><div className="mb-5"><p className="text-xs font-bold uppercase tracking-[.2em] text-[#c67551]">A little something for everyone</p><h2 className="mt-1 font-serif text-3xl font-bold">{category || (language === "hi" ? "सभी कपड़े" : "All products")} <span className="text-base font-normal text-[#999]">({visible.length})</span></h2></div>{error && <p role="alert" className="mb-4 text-[#a44336]">{error}</p>}{!error && !visible.length && <p className="py-8 text-center text-[#888]">No products found / कोई कपड़ा नहीं मिला</p>}<div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">{visible.map(p => <ProductCard key={p.id} product={p} onDetails={setSelected}/>)}</div></section><section className="mb-10 flex flex-wrap items-center justify-between gap-4 rounded-xl bg-[#e9efe5] p-6"><div className="flex items-center gap-4"><span className="rounded-full bg-white p-3 text-[#5d8364]"><Bell/></span><div><h2 className="font-serif text-xl font-bold">Good news travels fast!</h2><p className="text-sm text-[#687568]">Get updates on new stock & offers / नए माल और ऑफ़र की सूचना पाएं</p></div></div><button onClick={subscribe} className="rounded bg-[#263e37] px-5 py-3 text-xs font-bold text-white">NOTIFY ME / सूचना दें</button>{notice && <p role="status" className="w-full text-sm">{notice}</p>}</section><div className="grid grid-cols-2 gap-4 border-t border-[#eee8de] py-8 text-xs text-[#687568] sm:grid-cols-4">{[[Truck, "Village delivery"], [ShieldCheck, "Secure payments"], [RefreshCw, "Easy shopping"], [Heart, "Made for you"]].map(([Icon, text]) => <div key={text as string} className="flex items-center gap-2">{typeof Icon !== "string" && <Icon size={20}/>}<span>{text as string}</span></div>)}</div></div></main><footer className="bg-[#263e37] p-6 text-center text-xs text-white/70">VASTRA EXPRESS · वस्त्र एक्सप्रेस &nbsp; | &nbsp; Your village, your style.</footer><ProductDetailModal product={selected} onClose={() => setSelected(null)}/><CheckoutDrawer/></div>;
 }
+export default function Home() { return <CartProvider><Storefront/></CartProvider>; }
