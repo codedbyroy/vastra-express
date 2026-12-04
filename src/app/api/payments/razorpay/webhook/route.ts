@@ -7,6 +7,7 @@ export async function POST(request: Request) {
   if (!verifyWebhookSignature(raw, request.headers.get('x-razorpay-signature') ?? '')) return NextResponse.json({ error: 'Invalid signature' }, { status: 400 });
   let event;
   try { event = JSON.parse(raw); } catch { return NextResponse.json({ error: 'Invalid payload' }, { status: 400 }); }
+  if (!event || typeof event !== 'object' || Array.isArray(event)) return NextResponse.json({ error: 'Invalid payload' }, { status: 400 });
   const eventId = request.headers.get('x-razorpay-event-id');
   if (!eventId || eventId.length > 200) return NextResponse.json({ error: 'Event ID required' }, { status: 400 });
   const payment = event.payload?.payment?.entity;

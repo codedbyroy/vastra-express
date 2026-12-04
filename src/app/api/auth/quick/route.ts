@@ -10,8 +10,12 @@ export async function POST(request: Request) {
   const sid = process.env.TWILIO_ACCOUNT_SID, token = process.env.TWILIO_AUTH_TOKEN, service = process.env.TWILIO_VERIFY_SERVICE_SID;
   if (!sid || !token || !service) return NextResponse.json({ error: 'Phone verification unavailable' }, { status: 503 });
   const window = Math.floor(Date.now() / 600000);
-  const globalLimit = await prisma.authRateLimit.upsert({ where: { id: `global:${window}` }, create: { id: `global:${window}`, count: 1, expiresAt: new Date((window + 1) * 600000) }, update: { count: { increment: 1 } } });
-  if (globalLimit.count > 100) return NextResponse.json({ error: 'Too many attempts' }, { status: 429 });
+  const client = request.headers.get('x-real-ip')?.trim() || request.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
+  if (client && client.length <= 100) {
+    const id = `client:${client}:${window}`;
+    const clientLimit = await prisma.authRateLimit.upsert({ where: { id }, create: { id, count: 1, expiresAt: new Date((window + 1) * 600000) }, update: { count: { increment: 1 } } });
+    if (clientLimit.count > 20) return NextResponse.json({ error: 'Too many attempts' }, { status: 429 });
+  }
   const limitKey = `${body.phone}:${window}:${code ? 'check' : 'send'}`;
   const limit = await prisma.authRateLimit.upsert({ where: { id: limitKey }, create: { id: limitKey, count: 1, expiresAt: new Date((window + 1) * 600000) }, update: { count: { increment: 1 } } });
   if (limit.count > (code ? 5 : 3)) return NextResponse.json({ error: 'Too many attempts' }, { status: 429 });

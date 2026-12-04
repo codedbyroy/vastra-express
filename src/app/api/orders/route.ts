@@ -58,7 +58,7 @@ export async function POST(request: Request) {
   const addressFields = ['houseName', 'landmark', 'mohalla', 'village'];
   if (addressFields.some(field => typeof body.address[field] !== 'string' || !body.address[field].trim() || body.address[field].length > 200) || typeof body.address.phone !== 'string' || !/^\d{10}$/.test(body.address.phone)) return NextResponse.json({ error: 'Invalid address' }, { status: 400 });
   const products = await prisma.product.findMany({ where: { id: { in: body.items.map((item: { productId: string }) => item.productId) } } });
-  const items: { productId: string; qty: number; size?: string; color?: string; title: string; price: number }[] = [];
+  const items: { productId: string; qty: number; size?: string; color?: string; title: string; price: number; variantId?: string }[] = [];
   for (const item of body.items) {
     const product = products.find(p => p.id === item.productId);
     if (!product || !product.inStock || product.price < 0) return NextResponse.json({ error: 'Product unavailable' }, { status: 400 });
@@ -80,6 +80,14 @@ export async function POST(request: Request) {
   try {
   const result = await prisma.$transaction(async tx => {
     for (const item of items) {
+      const variants = await tx.productVariant.count({ where: { productId: item.productId } });
+      if (variants) {
+        const variant = await tx.productVariant.findUnique({ where: { productId_size_color: { productId: item.productId, size: item.size || '', color: item.color || '' } } });
+        if (!variant) throw new Error('INSUFFICIENT_STOCK');
+        const reserved = await tx.productVariant.updateMany({ where: { id: variant.id, stockQuantity: { gte: item.qty } }, data: { stockQuantity: { decrement: item.qty } } });
+        if (!reserved.count) throw new Error('INSUFFICIENT_STOCK');
+        item.variantId = variant.id;
+      }
       const updated = await tx.product.updateMany({ where: { id: item.productId, inStock: true, stockQuantity: { gte: item.qty } }, data: { stockQuantity: { decrement: item.qty }, soldCount: { increment: item.qty } } });
       if (!updated.count) throw new Error('INSUFFICIENT_STOCK');
       await tx.product.updateMany({ where: { id: item.productId, stockQuantity: 0 }, data: { inStock: false } });
