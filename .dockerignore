@@ -1,0 +1,9 @@
+node_modules
+.next
+.worktrees
+prisma/dev.db
+prisma/dev.db-*
+.env
+.env.*
+.git
+npm-debug.log*
