@@ -12,14 +12,18 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (!order) return NextResponse.json({ error: 'Order not found' }, { status: 404 });
   const next: Record<string, string> = { PLACED: 'PACKED', PACKED: 'OUT_FOR_DELIVERY', OUT_FOR_DELIVERY: 'DELIVERED', RETURN_REQUESTED: 'RETURNED' };
   if (body.status !== undefined && body.status !== next[order.status]) return NextResponse.json({ error: 'Invalid order transition' }, { status: 409 });
-  if (body.paymentStatus !== undefined && !(order.paymentMethod === 'COD' && order.paymentStatus === 'PENDING' && body.paymentStatus === 'PAID' && (body.status === 'DELIVERED' || order.status === 'DELIVERED'))) return NextResponse.json({ error: 'Invalid payment transition' }, { status: 409 });
+  if (body.paymentStatus !== undefined && !(order.paymentMethod === 'COD' && ((order.paymentStatus === 'PENDING' && body.paymentStatus === 'PAID' && (body.status === 'DELIVERED' || order.status === 'DELIVERED')) || (order.paymentStatus === 'PAID' && body.paymentStatus === 'REFUNDED' && order.status === 'RETURN_REQUESTED' && body.status === 'RETURNED')))) return NextResponse.json({ error: 'Invalid payment transition' }, { status: 409 });
   if (body.status && order.paymentMethod === 'RAZORPAY' && order.paymentStatus !== 'PAID') return NextResponse.json({ error: 'Payment required' }, { status: 409 });
   let paymentStatus = body.paymentStatus;
   if (body.status === 'RETURNED' && order.paymentStatus === 'PAID') {
-    if (order.paymentMethod !== 'RAZORPAY' || !order.razorpayPaymentId) return NextResponse.json({ error: 'Manual refund required' }, { status: 409 });
-    try { await refundPayment(order.razorpayPaymentId, order.id, order.total * 100); }
-    catch { return NextResponse.json({ error: 'Refund unavailable or pending; retry later' }, { status: 503 }); }
-    paymentStatus = 'REFUNDED';
+    if (order.paymentMethod === 'COD') {
+      if (body.paymentStatus !== 'REFUNDED') return NextResponse.json({ error: 'Confirm manual refund with paymentStatus REFUNDED' }, { status: 409 });
+    } else {
+      if (!order.razorpayPaymentId) return NextResponse.json({ error: 'Payment ID missing' }, { status: 409 });
+      try { await refundPayment(order.razorpayPaymentId, order.id, order.total * 100); }
+      catch { return NextResponse.json({ error: 'Refund unavailable or pending; retry later' }, { status: 503 }); }
+      paymentStatus = 'REFUNDED';
+    }
   }
   const updated = await prisma.order.updateMany({ where: { id, status: order.status, paymentStatus: order.paymentStatus }, data: { status: body.status, paymentStatus } });
   if (!updated.count) return NextResponse.json({ error: 'Order changed; please try again' }, { status: 409 });

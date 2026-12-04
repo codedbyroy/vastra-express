@@ -3,12 +3,17 @@ import { createHash } from 'node:crypto';
 import { prisma } from '@/lib/prisma';
 import { getSessionUser, requireAdmin } from '@/lib/auth';
 import { createRazorpayOrder } from '@/lib/razorpay';
+import { expireUnpaidOrders } from '@/lib/order-expiry';
+import { pagination } from '@/lib/pagination';
 
-export async function GET() {
+export async function GET(request: Request) {
+  const paging = pagination(new URL(request.url).searchParams);
+  if (!paging) return NextResponse.json({ error: 'Invalid pagination' }, { status: 400 });
   const admin = await requireAdmin();
   const user = await getSessionUser();
   if (!admin && !user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  return NextResponse.json({ orders: await prisma.order.findMany({ where: admin ? {} : { userId: user!.id }, orderBy: { createdAt: 'desc' } }) });
+  await expireUnpaidOrders();
+  return NextResponse.json({ orders: await prisma.order.findMany({ where: admin ? {} : { userId: user!.id }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], ...paging }) });
 }
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
@@ -19,8 +24,10 @@ export async function POST(request: Request) {
   if (!key || !/^[a-zA-Z0-9_-]{16,128}$/.test(key)) return NextResponse.json({ error: 'Idempotency-Key required' }, { status: 400 });
   const idempotencyKey = `${user.id}:${key}`;
   const requestHash = createHash('sha256').update(JSON.stringify(body)).digest('hex');
+  await expireUnpaidOrders();
   const existing = await prisma.order.findUnique({ where: { idempotencyKey } });
   if (existing && existing.requestHash !== requestHash) return NextResponse.json({ error: 'Idempotency key reused with different order' }, { status: 409 });
+  if (existing?.status === 'EXPIRED') return NextResponse.json({ error: 'Order expired; use a new idempotency key' }, { status: 409 });
   if (existing) return NextResponse.json({ order: existing, razorpayOrder: existing.razorpayOrderId ? { id: existing.razorpayOrderId, amount: existing.total * 100, currency: 'INR' } : null });
   const addressFields = ['houseName', 'landmark', 'mohalla', 'village'];
   if (addressFields.some(field => typeof body.address[field] !== 'string' || !body.address[field].trim() || body.address[field].length > 200) || typeof body.address.phone !== 'string' || !/^\d{10}$/.test(body.address.phone)) return NextResponse.json({ error: 'Invalid address' }, { status: 400 });
