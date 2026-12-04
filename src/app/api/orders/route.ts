@@ -2,9 +2,36 @@ import { NextResponse } from 'next/server';
 import { createHash } from 'node:crypto';
 import { prisma } from '@/lib/prisma';
 import { getSessionUser, requireAdmin } from '@/lib/auth';
-import { createRazorpayOrder } from '@/lib/razorpay';
+import { createRazorpayOrder, findRazorpayOrder } from '@/lib/razorpay';
+import type { Order } from '@prisma/client';
 import { expireUnpaidOrders } from '@/lib/order-expiry';
 import { pagination } from '@/lib/pagination';
+
+
+async function orderResponse(order: Order, status = 200) {
+  if (order.paymentMethod !== 'RAZORPAY') return NextResponse.json({ order, razorpayOrder: null }, { status });
+  if (order.status === 'EXPIRED') return NextResponse.json({ error: 'Order expired; use a new idempotency key' }, { status: 409 });
+  if (order.razorpayOrderId) return NextResponse.json({ order, razorpayOrder: { id: order.razorpayOrderId, amount: order.total * 100, currency: 'INR' } }, { status });
+  const now = new Date();
+  const leaseUntil = new Date(now.getTime() + 5 * 60 * 1000);
+  const leaseId = `razorpay-order:${order.id}`;
+  await prisma.authRateLimit.upsert({ where: { id: leaseId }, create: { id: leaseId, count: 0, expiresAt: now }, update: {} });
+  const claim = await prisma.authRateLimit.updateMany({ where: { id: leaseId, expiresAt: { lte: now } }, data: { count: { increment: 1 }, expiresAt: leaseUntil } });
+  if (!claim.count) return NextResponse.json({ error: 'Payment order creation pending; retry later' }, { status: 503 });
+  try {
+    const current = await prisma.order.findUnique({ where: { id: order.id } });
+    if (!current || current.status !== 'PLACED' || current.paymentStatus !== 'PENDING') throw new Error('Order no longer payable');
+    if (current.razorpayOrderId) return orderResponse(current, status);
+    const lease = await prisma.authRateLimit.findUniqueOrThrow({ where: { id: leaseId } });
+    const razorpayOrder = (lease.count > 1 ? await findRazorpayOrder(order.id, order.createdAt) : null) ?? await createRazorpayOrder(order.total * 100, order.id);
+    if (razorpayOrder.amount !== order.total * 100 || razorpayOrder.currency !== 'INR') throw new Error('Razorpay order mismatch');
+    const updated = await prisma.order.update({ where: { id: order.id }, data: { razorpayOrderId: razorpayOrder.id } });
+    if (updated.status === 'EXPIRED') return NextResponse.json({ error: 'Order expired; use a new idempotency key' }, { status: 409 });
+    return NextResponse.json({ order: updated, razorpayOrder }, { status });
+  } catch {
+    return NextResponse.json({ error: 'Payment order creation pending; retry later' }, { status: 503 });
+  }
+}
 
 export async function GET(request: Request) {
   const paging = pagination(new URL(request.url).searchParams);
@@ -27,8 +54,7 @@ export async function POST(request: Request) {
   await expireUnpaidOrders();
   const existing = await prisma.order.findUnique({ where: { idempotencyKey } });
   if (existing && existing.requestHash !== requestHash) return NextResponse.json({ error: 'Idempotency key reused with different order' }, { status: 409 });
-  if (existing?.status === 'EXPIRED') return NextResponse.json({ error: 'Order expired; use a new idempotency key' }, { status: 409 });
-  if (existing) return NextResponse.json({ order: existing, razorpayOrder: existing.razorpayOrderId ? { id: existing.razorpayOrderId, amount: existing.total * 100, currency: 'INR' } : null });
+  if (existing) return orderResponse(existing);
   const addressFields = ['houseName', 'landmark', 'mohalla', 'village'];
   if (addressFields.some(field => typeof body.address[field] !== 'string' || !body.address[field].trim() || body.address[field].length > 200) || typeof body.address.phone !== 'string' || !/^\d{10}$/.test(body.address.phone)) return NextResponse.json({ error: 'Invalid address' }, { status: 400 });
   const products = await prisma.product.findMany({ where: { id: { in: body.items.map((item: { productId: string }) => item.productId) } } });
@@ -58,17 +84,15 @@ export async function POST(request: Request) {
       if (!updated.count) throw new Error('INSUFFICIENT_STOCK');
       await tx.product.updateMany({ where: { id: item.productId, stockQuantity: 0 }, data: { inStock: false } });
     }
-    let order = await tx.order.create({ data: { userId, idempotencyKey, requestHash, addressSnapshot: JSON.stringify(body.address), itemsSnapshot: JSON.stringify(items), subtotal, discount, total, paymentMethod: body.paymentMethod } });
-    const razorpayOrder = body.paymentMethod === 'RAZORPAY' ? await createRazorpayOrder(total * 100, order.id) : null;
-    if (razorpayOrder) order = await tx.order.update({ where: { id: order.id }, data: { razorpayOrderId: razorpayOrder.id } });
+    const order = await tx.order.create({ data: { userId, idempotencyKey, requestHash, addressSnapshot: JSON.stringify(body.address), itemsSnapshot: JSON.stringify(items), subtotal, discount, total, paymentMethod: body.paymentMethod } });
     await tx.user.update({ where: { id: userId }, data: { totalSpent: { increment: total }, orderCount: { increment: 1 }, lastOrderAt: new Date() } });
-    return { order, razorpayOrder };
+    return order;
   });
-  return NextResponse.json(result, { status: 201 });
+  return orderResponse(result, 201);
   } catch (error) {
     const duplicate = await prisma.order.findUnique({ where: { idempotencyKey } });
     if (duplicate && duplicate.requestHash !== requestHash) return NextResponse.json({ error: 'Idempotency key reused with different order' }, { status: 409 });
-    if (duplicate) return NextResponse.json({ order: duplicate, razorpayOrder: duplicate.razorpayOrderId ? { id: duplicate.razorpayOrderId, amount: duplicate.total * 100, currency: 'INR' } : null });
+    if (duplicate) return orderResponse(duplicate);
     if (error instanceof Error && error.message === 'INSUFFICIENT_STOCK') return NextResponse.json({ error: 'Insufficient stock' }, { status: 409 });
     return NextResponse.json({ error: 'Could not place order' }, { status: 503 });
   }

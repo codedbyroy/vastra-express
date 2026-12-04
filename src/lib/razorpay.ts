@@ -19,6 +19,25 @@ export async function createRazorpayOrder(amountPaise: number, receipt: string) 
   if (!key_id || !key_secret || key_id.startsWith('rzp_test_placeholder')) throw new Error('Razorpay credentials are required');
   return new Razorpay({ key_id, key_secret }).orders.create({ amount: amountPaise, currency: 'INR', receipt });
 }
+// Look up a prior attempt before retrying an ambiguous order creation.
+export async function findRazorpayOrder(receipt: string, createdAt: Date) {
+  if (mockMode()) return null;
+  const key = process.env.RAZORPAY_KEY_ID, secret = process.env.RAZORPAY_KEY_SECRET;
+  if (!key || !secret) throw new Error('Razorpay credentials are required');
+  for (let skip = 0; ; skip += 100) {
+    const query = new URLSearchParams({ from: String(Math.max(0, Math.floor(createdAt.getTime() / 1000) - 60)), count: '100', skip: String(skip) });
+    const response = await fetch(`https://api.razorpay.com/v1/orders?${query}`, {
+      headers: { Authorization: `Basic ${Buffer.from(`${key}:${secret}`).toString('base64')}` },
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!response.ok) throw new Error('Razorpay reconciliation failed');
+    const page = await response.json();
+    if (!Array.isArray(page.items)) throw new Error('Invalid Razorpay response');
+    const found = page.items.find((item: { receipt?: string }) => item.receipt === receipt);
+    if (found) return found as { id: string; amount: number; currency: string };
+    if (page.items.length < 100) return null;
+  }
+}
 export function verifyRazorpaySignature(orderId: string, paymentId: string, signature: string) {
   return verify(`${orderId}|${paymentId}`, signature, process.env.RAZORPAY_KEY_SECRET);
 }
