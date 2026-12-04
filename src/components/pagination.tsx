@@ -2,17 +2,6 @@
 
 import { useState, type ReactNode } from 'react';
 
-export async function fetchAllPages<T>(loadPage: (page: number) => Promise<T[]>): Promise<T[]> {
-  const items: T[] = [];
-  for (let page = 1; page <= 1001; page++) {
-    const batch = await loadPage(page);
-    if (!Array.isArray(batch)) throw new Error('Invalid page response');
-    items.push(...batch);
-    if (batch.length < 100) return items;
-  }
-  throw new Error('Too many records to load');
-}
-
 export function PaginatedList<T>({ items, render, className }: { items: T[]; render: (item: T) => ReactNode; className: string }) {
   const [page, setPage] = useState(1);
   const count = Math.max(1, Math.ceil(items.length / 10));
