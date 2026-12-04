@@ -8,14 +8,14 @@ function secret() {
   return new TextEncoder().encode(process.env.JWT_SECRET);
 }
 export async function signSession(userId: string) {
-  return new SignJWT({}).setProtectedHeader({ alg: 'HS256' }).setSubject(userId).setIssuedAt().setExpirationTime('30d').sign(secret());
+  return new SignJWT({ phoneVerified: true }).setProtectedHeader({ alg: 'HS256' }).setSubject(userId).setIssuedAt().setExpirationTime('30d').sign(secret());
 }
 export async function getSessionUser() {
   const token = (await cookies()).get('vx_session')?.value;
   if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, secret(), { algorithms: ['HS256'] });
-    return payload.sub ? await prisma.user.findUnique({ where: { id: payload.sub } }) : null;
+    return payload.sub && payload.phoneVerified === true ? await prisma.user.findUnique({ where: { id: payload.sub } }) : null;
   } catch { return null; }
 }
 export async function requireAdmin() {

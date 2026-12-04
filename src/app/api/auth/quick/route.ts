@@ -5,6 +5,25 @@ import { getSessionUser, signSession } from '@/lib/auth';
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
   if (typeof body?.phone !== 'string' || !/^\d{10}$/.test(body.phone) || typeof body?.name !== 'string' || !body.name.trim()) return NextResponse.json({ error: 'Valid phone and name required' }, { status: 400 });
+  const code = body.code;
+  if (code !== undefined && (typeof code !== 'string' || !/^\d{4,10}$/.test(code))) return NextResponse.json({ error: 'Invalid verification code' }, { status: 400 });
+  const sid = process.env.TWILIO_ACCOUNT_SID, token = process.env.TWILIO_AUTH_TOKEN, service = process.env.TWILIO_VERIFY_SERVICE_SID;
+  if (!sid || !token || !service) return NextResponse.json({ error: 'Phone verification unavailable' }, { status: 503 });
+  const window = Math.floor(Date.now() / 600000);
+  const globalLimit = await prisma.authRateLimit.upsert({ where: { id: `global:${window}` }, create: { id: `global:${window}`, count: 1, expiresAt: new Date((window + 1) * 600000) }, update: { count: { increment: 1 } } });
+  if (globalLimit.count > 100) return NextResponse.json({ error: 'Too many attempts' }, { status: 429 });
+  const limitKey = `${body.phone}:${window}:${code ? 'check' : 'send'}`;
+  const limit = await prisma.authRateLimit.upsert({ where: { id: limitKey }, create: { id: limitKey, count: 1, expiresAt: new Date((window + 1) * 600000) }, update: { count: { increment: 1 } } });
+  if (limit.count > (code ? 5 : 3)) return NextResponse.json({ error: 'Too many attempts' }, { status: 429 });
+  const form = new URLSearchParams({ To: `+91${body.phone}`, ...(code ? { Code: code } : { Channel: 'sms' }) });
+  let verification;
+  try {
+    const result = await fetch(`https://verify.twilio.com/v2/Services/${encodeURIComponent(service)}/${code ? 'VerificationCheck' : 'Verifications'}`, { method: 'POST', headers: { Authorization: `Basic ${Buffer.from(`${sid}:${token}`).toString('base64')}`, 'Content-Type': 'application/x-www-form-urlencoded' }, body: form });
+    if (!result.ok) return NextResponse.json({ error: 'Verification failed' }, { status: 400 });
+    verification = await result.json();
+  } catch { return NextResponse.json({ error: 'Phone verification unavailable' }, { status: 503 }); }
+  if (!code) return NextResponse.json({ verificationRequired: true });
+  if (verification.status !== 'approved') return NextResponse.json({ error: 'Invalid verification code' }, { status: 401 });
   const user = await prisma.user.upsert({ where: { phone: body.phone }, create: { phone: body.phone, name: body.name.trim() }, update: {}, include: { addresses: true } });
   if (user.role === 'ADMIN') return NextResponse.json({ error: 'Admin must use PIN authentication' }, { status: 403 });
   const { addresses, ...profile } = user;

@@ -1,23 +1,27 @@
 import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { refundPayment } from '@/lib/razorpay';
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   if (!await requireAdmin()) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   const body = await request.json().catch(() => null);
-  const statuses = ['PLACED', 'PACKED', 'OUT_FOR_DELIVERY', 'DELIVERED', 'RETURNED'];
-  const paymentStatuses = ['PENDING', 'PAID', 'FAILED', 'REFUNDED'];
-  if (!body || (body.status === undefined && body.paymentStatus === undefined) || (body.status !== undefined && !statuses.includes(body.status)) || (body.paymentStatus !== undefined && !paymentStatuses.includes(body.paymentStatus))) return NextResponse.json({ error: 'Invalid status' }, { status: 400 });
+  if (!body || (body.status === undefined && body.paymentStatus === undefined) || (body.status !== undefined && typeof body.status !== 'string') || (body.paymentStatus !== undefined && typeof body.paymentStatus !== 'string')) return NextResponse.json({ error: 'Invalid status' }, { status: 400 });
   const { id } = await params;
-  if (body.status === 'RETURNED') {
-    const order = await prisma.order.findUnique({ where: { id } });
-    if (!order) return NextResponse.json({ error: 'Order not found' }, { status: 404 });
-    if (order.status !== 'RETURN_REQUESTED') return NextResponse.json({ error: 'Return not requested' }, { status: 409 });
-    const updated = await prisma.order.updateMany({ where: { id, status: 'RETURN_REQUESTED', paymentStatus: order.paymentStatus }, data: { status: 'RETURNED', paymentStatus: order.paymentStatus === 'PAID' ? 'REFUNDED' : order.paymentStatus } });
-    if (!updated.count) return NextResponse.json({ error: 'Order changed; please try again' }, { status: 409 });
-    return NextResponse.json({ order: await prisma.order.findUnique({ where: { id } }) });
+  const order = await prisma.order.findUnique({ where: { id } });
+  if (!order) return NextResponse.json({ error: 'Order not found' }, { status: 404 });
+  const next: Record<string, string> = { PLACED: 'PACKED', PACKED: 'OUT_FOR_DELIVERY', OUT_FOR_DELIVERY: 'DELIVERED', RETURN_REQUESTED: 'RETURNED' };
+  if (body.status !== undefined && body.status !== next[order.status]) return NextResponse.json({ error: 'Invalid order transition' }, { status: 409 });
+  if (body.paymentStatus !== undefined && !(order.paymentMethod === 'COD' && order.paymentStatus === 'PENDING' && body.paymentStatus === 'PAID' && (body.status === 'DELIVERED' || order.status === 'DELIVERED'))) return NextResponse.json({ error: 'Invalid payment transition' }, { status: 409 });
+  if (body.status && order.paymentMethod === 'RAZORPAY' && order.paymentStatus !== 'PAID') return NextResponse.json({ error: 'Payment required' }, { status: 409 });
+  let paymentStatus = body.paymentStatus;
+  if (body.status === 'RETURNED' && order.paymentStatus === 'PAID') {
+    if (order.paymentMethod !== 'RAZORPAY' || !order.razorpayPaymentId) return NextResponse.json({ error: 'Manual refund required' }, { status: 409 });
+    try { await refundPayment(order.razorpayPaymentId, order.id, order.total * 100); }
+    catch { return NextResponse.json({ error: 'Refund unavailable or pending; retry later' }, { status: 503 }); }
+    paymentStatus = 'REFUNDED';
   }
-  const updated = await prisma.order.updateMany({ where: { id }, data: { status: body.status, paymentStatus: body.paymentStatus } });
-  if (!updated.count) return NextResponse.json({ error: 'Order not found' }, { status: 404 });
+  const updated = await prisma.order.updateMany({ where: { id, status: order.status, paymentStatus: order.paymentStatus }, data: { status: body.status, paymentStatus } });
+  if (!updated.count) return NextResponse.json({ error: 'Order changed; please try again' }, { status: 409 });
   return NextResponse.json({ order: await prisma.order.findUnique({ where: { id } }) });
 }
