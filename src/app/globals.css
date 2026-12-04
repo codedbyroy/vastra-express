@@ -43,14 +43,11 @@ body {
 @keyframes modal-rise-in { from { opacity: 0; transform: translateY(20px) scale(.97); } to { opacity: 1; transform: none; } }
 @keyframes modal-rise-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(12px) scale(.98); } }
 
-.lookbook-switch { animation: motion-enter .4s ease both; }
+.lookbook-layers { display: grid; }
+.lookbook-switch { grid-area: 1 / 1; opacity: 0; visibility: hidden; transition: opacity .4s ease, visibility 0s linear .4s; }
+.lookbook-switch.is-active { opacity: 1; visibility: visible; transition: opacity .4s ease; }
 .deal-float { animation: motion-float 3s ease-in-out infinite; }
-.motion-stagger > *, .motion-card { animation: motion-enter .45s ease backwards; }
-.motion-stagger > :nth-child(2), .motion-card:nth-child(2) { animation-delay: .05s; }
-.motion-stagger > :nth-child(3), .motion-card:nth-child(3) { animation-delay: .1s; }
-.motion-stagger > :nth-child(4), .motion-card:nth-child(4) { animation-delay: .15s; }
-.motion-stagger > :nth-child(5), .motion-card:nth-child(5) { animation-delay: .2s; }
-.motion-stagger > :nth-child(6), .motion-card:nth-child(6) { animation-delay: .25s; }
+.motion-visible { animation: motion-enter .45s ease backwards; animation-delay: var(--stagger-delay, 0ms); }
 .motion-interactive { transition: transform .3s cubic-bezier(.2, 1.5, .4, 1), box-shadow .3s; }
 .motion-interactive:hover { transform: translateY(-4px); }
 .motion-interactive:active { transform: scale(.97); }
