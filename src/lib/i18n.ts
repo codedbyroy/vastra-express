@@ -3,7 +3,7 @@ export type Language = 'hi' | 'en';
 export const dictionary = {
   en: {
     saree: 'Saree', kurti: 'Kurti', shirt: 'Shirt', pant: 'Pant', kids: 'Kids', fabric: 'Fabric',
-    hero: 'Clothes for the whole family', newArrivals: 'New Arrivals', offers: 'Offers',
+    hero: 'Everyday fashion', newArrivals: 'New Arrivals', offers: 'Offers',
     addToBag: 'Add to Bag', size: 'Size', color: 'Color', checkout: 'Checkout',
     house: 'House', landmark: 'Landmark', mohalla: 'Mohalla', village: 'Address', phone: 'Phone',
     upiCard: 'UPI/Card', cashOnDelivery: 'Cash on Delivery',
@@ -15,10 +15,10 @@ export const dictionary = {
   },
   hi: {
     saree: 'साड़ी', kurti: 'कुर्ती', shirt: 'शर्ट', pant: 'पैंट', kids: 'बच्चे', fabric: 'कपड़ा',
-    hero: 'पूरे परिवार के कपड़े', newArrivals: 'नए कपड़े', offers: 'ऑफ़र',
+    hero: 'पूरे परिवार के कपड़े', newArrivals: 'नया कलेक्शन', offers: 'ऑफ़र',
     addToBag: 'बैग में डालें', size: 'नाप', color: 'रंग', checkout: 'ऑर्डर करें',
     house: 'घर', landmark: 'पहचान', mohalla: 'मोहल्ला', village: 'पता', phone: 'फ़ोन',
-    upiCard: 'UPI/कार्ड', cashOnDelivery: 'सामान मिलने पर पैसे दें',
+    upiCard: 'UPI/कार्ड', cashOnDelivery: 'घर पर भुगतान',
     placed: 'ऑर्डर मिला', packed: 'पैक हो गया', outForDelivery: 'पहुँचाने निकला', delivered: 'पहुँच गया',
     admin: 'एडमिन', dashboard: 'डैशबोर्ड', orders: 'ऑर्डर', products: 'सामान', customers: 'ग्राहक',
     totalRevenue: 'कुल बिक्री', totalOrders: 'कुल ऑर्डर', totalCustomers: 'कुल ग्राहक',
