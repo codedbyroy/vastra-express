@@ -1,16 +1,21 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireAdmin } from '@/lib/auth';
+import { pagination } from '@/lib/pagination';
+import { expireUnpaidOrders } from '@/lib/order-expiry';
 
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
+  const paging = pagination(params);
+  if (!paging) return NextResponse.json({ error: 'Invalid pagination' }, { status: 400 });
+  await expireUnpaidOrders();
   const category = params.get('category');
   const q = params.get('q');
   const products = await prisma.product.findMany({ where: {
     ...(category ? { category } : {}),
     ...(params.get('newArrival') === 'true' ? { isNewArrival: true } : {}),
     ...(q ? { OR: [{ title: { contains: q } }, { titleHi: { contains: q } }] } : {}),
-  }, orderBy: { createdAt: 'desc' } });
+  }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], ...paging });
   return NextResponse.json({ products });
 }
 export async function POST(request: Request) {

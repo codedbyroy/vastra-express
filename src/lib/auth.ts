@@ -22,8 +22,16 @@ export async function requireAdmin() {
   const pin = (await headers()).get('x-admin-pin');
   const expected = process.env.ADMIN_PIN;
   if (pin && expected) {
+    // A global limit cannot be bypassed with spoofed proxy headers or IP rotation.
+    const window = Math.floor(Date.now() / 600000);
+    const id = `admin-pin:${window}`;
+    const limit = await prisma.authRateLimit.upsert({ where: { id }, create: { id, count: 1, expiresAt: new Date((window + 1) * 600000) }, update: { count: { increment: 1 } } });
+    if (limit.count > 5) return false;
     const a = Buffer.from(pin), b = Buffer.from(expected);
-    if (a.length === b.length && timingSafeEqual(a, b)) return true;
+    if (a.length === b.length && timingSafeEqual(a, b)) {
+      await prisma.authRateLimit.update({ where: { id }, data: { count: { decrement: 1 } } });
+      return true;
+    }
   }
   return (await getSessionUser())?.role === 'ADMIN';
 }
