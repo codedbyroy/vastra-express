@@ -10,8 +10,8 @@ export async function GET(request: Request) {
   const sortBy = params.get('sortBy') ?? 'spent';
   if (!Number.isFinite(minSpent) || minSpent < 0 || !Number.isInteger(minOrders) || minOrders < 0 || !['spent', 'orders', 'recent'].includes(sortBy)) return NextResponse.json({ error: 'Invalid filters' }, { status: 400 });
   const [revenue, totalOrders, totalCustomers, lowStockCount, allProducts, premiumCustomers] = await Promise.all([
-    prisma.order.aggregate({ _sum: { total: true } }), prisma.order.count(),
-    prisma.user.count({ where: { role: 'CUSTOMER' } }), prisma.product.count({ where: { inStock: false } }),
+    prisma.order.aggregate({ where: { paymentStatus: 'PAID', status: { notIn: ['CANCELLED', 'EXPIRED', 'RETURNED'] } }, _sum: { total: true } }), prisma.order.count(),
+    prisma.user.count({ where: { role: 'CUSTOMER' } }), prisma.product.count({ where: { stockQuantity: { lte: 5 } } }),
     prisma.product.findMany({ orderBy: { soldCount: 'desc' } }),
     prisma.user.findMany({ where: { role: 'CUSTOMER', totalSpent: { gte: minSpent }, orderCount: { gte: minOrders } }, orderBy: sortBy === 'orders' ? { orderCount: 'desc' } : sortBy === 'recent' ? { lastOrderAt: 'desc' } : { totalSpent: 'desc' } }),
   ]);

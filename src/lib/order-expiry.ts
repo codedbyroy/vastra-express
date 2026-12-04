@@ -5,7 +5,7 @@ const reservationMs = 30 * 60 * 1000;
 
 export async function expireUnpaidOrders() {
   const cutoff = new Date(Date.now() - reservationMs);
-  const orders = await prisma.order.findMany({ where: { paymentMethod: 'RAZORPAY', paymentStatus: 'PENDING', status: 'PLACED', createdAt: { lte: cutoff } }, select: { id: true } });
+  const orders = await prisma.order.findMany({ where: { paymentMethod: 'RAZORPAY', paymentStatus: 'PENDING', status: 'PLACED', createdAt: { lte: cutoff } }, select: { id: true }, orderBy: { createdAt: 'asc' }, take: 100 });
   for (const { id } of orders) {
     await prisma.$transaction(async tx => {
       const order = await tx.order.findUnique({ where: { id } });
@@ -19,4 +19,5 @@ export async function expireUnpaidOrders() {
       await tx.user.update({ where: { id: order.userId }, data: { totalSpent: { decrement: order.total }, orderCount: { decrement: 1 } } });
     });
   }
+  return orders.length;
 }

@@ -28,7 +28,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       return NextResponse.json({ order: await prisma.order.findUnique({ where: { id } }) });
     }
   }
-  const updated = await prisma.order.updateMany({ where: { id, status: order.status, paymentStatus: order.paymentStatus }, data: { status: body.status, paymentStatus } });
+  const updated = await prisma.order.updateMany({ where: { id, status: order.status, paymentStatus: order.paymentStatus }, data: { status: body.status, paymentStatus, ...(body.status === 'DELIVERED' ? { deliveredAt: new Date() } : {}) } });
   if (!updated.count) return NextResponse.json({ error: 'Order changed; please try again' }, { status: 409 });
   return NextResponse.json({ order: await prisma.order.findUnique({ where: { id } }) });
 }
