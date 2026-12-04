@@ -78,10 +78,13 @@ model Order {
   razorpayOrderId String? @unique
   razorpayPaymentId String? @unique
   status String @default("PLACED")
+  returnReason String @default("")
+  deliveredAt DateTime?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   @@index([userId, createdAt])
   @@index([status, createdAt])
+  @@index([paymentMethod, paymentStatus, status, createdAt])
 }
 model PushSubscription {
   id String @id @default(cuid())
