@@ -3,10 +3,9 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import { Bell, Heart, SlidersHorizontal } from "lucide-react";
 import { CartProvider, useCart } from "@/components/CartProvider";
 import Header from "@/components/Header";
-import { LiveOrderTicker } from "@/components/ui/magic-blocks";
-import { ClothingRailHero, type GarmentKind, type RailGarment } from "@/components/ui/product-rail-gallery";
+import { BorderBeam, LiveOrderTicker } from "@/components/ui/magic-blocks";
 import CategoryDiagramGrid from "@/components/CategoryDiagramGrid";
-import ProductCard, { Product, list, subscribeWishlist, wishlistSnapshot, wishlistIds } from "@/components/ProductCard";
+import ProductCard, { Product, imageFallback, list, subscribeWishlist, wishlistSnapshot, wishlistIds } from "@/components/ProductCard";
 import ProductDetailModal from "@/components/ProductDetailModal";
 import CheckoutDrawer from "@/components/CheckoutDrawer";
 import { PaginatedList } from "@/components/pagination";
@@ -26,16 +25,6 @@ function matchesSearch(product: Product, query: string) {
   }
   return previous[candidate.length] <= 1;
  })));
-}
-const railColors = ["#be123c", "#1e40af", "#15803d", "#d97706", "#7c3aed", "#0f172a"];
-const garmentKinds: Record<string, GarmentKind> = { shirt: "shirt", kurti: "knit", kids: "hoodie", saree: "coat", pant: "jacket", fabric: "tee" };
-const fallbackRail: RailGarment[] = ["shirt", "knit", "hoodie", "coat", "jacket", "tee", "shirt", "knit"].map((kind, index) => ({ id: `fallback-${index}`, name: "The everyday edit / रोज़ाना का स्टाइल", kind: kind as GarmentKind, color: railColors[index % railColors.length] }));
-function toRailGarments(products: Product[], language: string): RailGarment[] {
- if (!products.length) return fallbackRail;
- return [...products].sort ( (a, b) => Number(b.isNewArrival) - Number(a.isNewArrival)).slice(0, 8).map((product, index) => {
-  const color = list(product.colors)[0];
-  return { id: product.id, kind: garmentKinds[product.category.toLowerCase()] || "tee", color: typeof color === "string" && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(color) ? color : railColors[index % railColors.length], tag: `₹${product.price}`, name: language === "hi" ? product.titleHi : product.title, description: language === "hi" ? product.descriptionHi : product.description, details: [product.category, ...list(product.sizes)] };
- });
 }
 function Storefront() {
  const [offers, setOffers] = useState<{ code: string }[]>([]); const [copied, setCopied] = useState(""); const [filter, setFilter] = useState("All"); const [products, setProducts] = useState<Product[]>([]); const [category, setCategory] = useState(""); const [search, setSearch] = useState(""); const [selected, setSelected] = useState<Product | null>(null); const [error, setError] = useState(""); const [loading, setLoading] = useState(true); const [retry, setRetry] = useState(0); const [notice, setNotice] = useState(""); const { language } = useCart();
@@ -98,6 +87,7 @@ function Storefront() {
  }, [filtersOpen]);
  const [sizeFilter, setSizeFilter] = useState(""); const [colorFilter, setColorFilter] = useState(""); const [maxPrice, setMaxPrice] = useState(""); const [sort, setSort] = useState("");
  const visible = useMemo(() => products.filter(p => (filter === "All" || (filter === "New Today" && p.isNewArrival) || (filter === "Under ₹500" && p.price < 500) || (filter === "Under ₹1000" && p.price < 1000)) && (!sizeFilter || list(p.sizes).includes(sizeFilter)) && (!colorFilter || list(p.colors).includes(colorFilter)) && (!maxPrice || p.price <= Number(maxPrice)) && (!category || p.category.toLowerCase() === category.toLowerCase()) && matchesSearch(p, search)).sort((a, b) => sort === "low" ? a.price - b.price : sort === "high" ? b.price - a.price : sort === "new" ? Number(b.isNewArrival) - Number(a.isNewArrival) || Date.parse(b.createdAt || "") - Date.parse(a.createdAt || "") || 0 : sort === "discount" ? (b.mrp > 0 ? (b.mrp - b.price) / b.mrp : 0) - (a.mrp > 0 ? (a.mrp - a.price) / a.mrp : 0) : sort === "name" ? (language === "hi" ? a.titleHi.localeCompare(b.titleHi, "hi") : a.title.localeCompare(b.title, "en")) : 0), [products, category, search, filter, sizeFilter, colorFilter, maxPrice, sort, language]); const arrivals = products.filter(p => p.isNewArrival);
+ const featured = arrivals[0] || products[0];
  const suggestions = [...new Set(products.flatMap(p => [p.title, p.titleHi, p.category, ...(categorySynonyms[p.category] || [])]))].filter(Boolean);
  function clearFilters() { setFilter("All"); setSizeFilter(""); setColorFilter(""); setMaxPrice(""); setSort(""); setCategory(""); setSearch(""); }
  async function subscribe() { try { if (!("serviceWorker" in navigator) || !("PushManager" in window)) throw new Error("Notifications are not supported on this device."); const key = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY; if (!key) throw new Error("Notifications are not configured yet."); const registration = await navigator.serviceWorker.getRegistration(); if (!registration) throw new Error("Notifications are not configured yet."); const permission = await Notification.requestPermission(); if (permission !== "granted") throw new Error("Notification permission was not granted."); const padding = "=".repeat((4 - key.length % 4) % 4); const raw = atob((key + padding).replace(/-/g, "+").replace(/_/g, "/")); const subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(raw, c => c.charCodeAt(0)) }); const res = await fetch("/api/push/subscribe", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(subscription) }); if (!res.ok) throw new Error("Notification subscription is unavailable."); setNotice("Notifications enabled / सूचनाएँ चालू हैं"); } catch (e) { setNotice(e instanceof Error ? e.message : "Notifications unavailable"); } }
@@ -105,7 +95,26 @@ function Storefront() {
   <div className="coupon-ticker"><span>✦ LITTLE CODES, BIG JOY</span>{offers.filter(offer => ["GAON10", "FEST50"].includes(offer.code)).map(offer => <button key={offer.code} onClick={() => copyOffer(offer.code)}>{offer.code} <span>{copied === offer.code ? "COPIED ✓" : "· TAP TO COPY"}</span></button>)}<span role="status" className="sr-only">{copied === "error" ? "Could not copy code" : copied ? `${copied} copied` : ""}</span></div>
   <Header search={search} onSearch={setSearch} suggestions={suggestions}/>
   <main>
-   <ClothingRailHero items={toRailGarments(products, language)} hanger="wood" autoplay eyebrow={language === "hi" ? "हर दिन का स्टाइल" : "THE EVERYDAY EDIT"} heading={language === "hi" ? "आपकी पसंद, आपका स्टाइल" : "Your closet, but happier."} caption={language === "hi" ? "हर दिन के लिए नए कपड़े और अच्छी कीमतें।" : "Fresh finds and bright prices for every day."} labels={{ front: "Front / आगे", back: "Back / पीछे", close: "Close / बंद करें", show: "Show / देखें" }} action={<a href="#all-products" className="inline-flex rounded-xl bg-rose-600 px-6 py-4 text-sm font-extrabold text-white">{language === "hi" ? "सभी कपड़े देखें" : "SHOP THE COLLECTION"}</a>}/>
+   <section className="mx-auto grid max-w-7xl grid-cols-2 items-center gap-3 px-4 py-6 sm:gap-10 sm:px-8 sm:py-12">
+    <div className="min-w-0">
+     <p className="inline-block rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-bold leading-tight text-emerald-700 sm:text-sm">⚡ 30-Min Village Delivery · गाँव में तेज़ डिलीवरी</p>
+     <h1 className="mt-3 text-2xl font-black leading-tight tracking-tight text-slate-900 sm:text-5xl">Fresh Village Styles, Honest Prices <span className="mt-1 block text-lg sm:text-3xl">गाँव का अपना स्टाइल स्टोर</span></h1>
+     <p className="mt-2 text-xs text-slate-600 sm:text-base">Everyday favourites, delivered to your village. / हर दिन का स्टाइल, आपके गाँव तक।</p>
+     <a href="#all-products" className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-[#e11d48] px-4 py-2 text-xs font-bold text-white sm:text-sm">Shop Now / खरीदारी करें</a>
+    </div>
+    <div className="min-w-0">
+     {featured ? <button type="button" onClick={() => setSelected(featured)} className="relative block w-full overflow-hidden rounded-2xl border border-rose-100 bg-white p-2 text-left shadow-sm" aria-label={`View ${featured.title} details`}>
+      <BorderBeam/>
+      {/* Product images are supplied by the store. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={list(featured.images)[0] || "/placeholder.svg"} onError={imageFallback} alt={featured.title} className="h-28 w-full rounded-xl object-cover sm:h-56"/>
+      {featured.mrp > featured.price && <span className="absolute left-3 top-3 rounded-full bg-emerald-600 px-2 py-1 text-[10px] font-bold text-white">{Math.round((1 - featured.price / featured.mrp) * 100)}% OFF</span>}
+      <span className="mt-2 block truncate text-xs font-bold text-slate-900 sm:text-base">{language === "hi" ? featured.titleHi : featured.title}</span>
+      <span className="block text-sm font-black text-rose-600 sm:text-lg">₹{featured.price}</span>
+     </button> : <div className="rounded-2xl border border-slate-100 bg-slate-50 p-4 text-xs text-slate-500">{loading ? "Loading deals / ऑफ़र लोड हो रहे हैं..." : "Deals coming soon / ऑफ़र जल्द आएंगे"}</div>}
+     <LiveOrderTicker/>
+    </div>
+   </section>
    <div className="mx-auto max-w-7xl px-4 sm:px-8"><LiveOrderTicker/></div>
    <div className="mx-auto max-w-7xl px-4 sm:px-8">
     <section id="categories" className="py-14"><div className="section-heading"><div><p>THE STYLE LINEUP</p><h2>{language === "hi" ? "श्रेणी से चुनें" : "Shop by category"}</h2></div>{category && <button onClick={() => setCategory("")} className="text-sm font-bold text-rose-600">Clear filter</button>}</div><CategoryDiagramGrid products={products} selected={category} onSelect={value => { setCategory(value); document.getElementById("all-products")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" }); }}/></section>
