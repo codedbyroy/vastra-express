@@ -1,10 +1,10 @@
-/* eslint-disable @next/next/no-img-element */
 "use client";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { Bell, Heart, Sparkles, SlidersHorizontal } from "lucide-react";
+import { Bell, Heart, SlidersHorizontal } from "lucide-react";
 import { CartProvider, useCart } from "@/components/CartProvider";
 import Header from "@/components/Header";
-import { BorderBeam, LiveOrderTicker } from "@/components/ui/magic-blocks";
+import { LiveOrderTicker } from "@/components/ui/magic-blocks";
+import { ClothingRailHero, type GarmentKind, type RailGarment } from "@/components/ui/product-rail-gallery";
 import CategoryDiagramGrid from "@/components/CategoryDiagramGrid";
 import ProductCard, { Product, list, subscribeWishlist, wishlistSnapshot, wishlistIds } from "@/components/ProductCard";
 import ProductDetailModal from "@/components/ProductDetailModal";
@@ -27,6 +27,16 @@ function matchesSearch(product: Product, query: string) {
   return previous[candidate.length] <= 1;
  })));
 }
+const railColors = ["#be123c", "#1e40af", "#15803d", "#d97706", "#7c3aed", "#0f172a"];
+const garmentKinds: Record<string, GarmentKind> = { shirt: "shirt", kurti: "knit", kids: "hoodie", saree: "coat", pant: "jacket", fabric: "tee" };
+const fallbackRail: RailGarment[] = ["shirt", "knit", "hoodie", "coat", "jacket", "tee", "shirt", "knit"].map((kind, index) => ({ id: `fallback-${index}`, name: "The everyday edit / रोज़ाना का स्टाइल", kind: kind as GarmentKind, color: railColors[index % railColors.length] }));
+function toRailGarments(products: Product[], language: string): RailGarment[] {
+ if (!products.length) return fallbackRail;
+ return [...products].sort ( (a, b) => Number(b.isNewArrival) - Number(a.isNewArrival)).slice(0, 8).map((product, index) => {
+  const color = list(product.colors)[0];
+  return { id: product.id, kind: garmentKinds[product.category.toLowerCase()] || "tee", color: typeof color === "string" && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(color) ? color : railColors[index % railColors.length], tag: `₹${product.price}`, name: language === "hi" ? product.titleHi : product.title, description: language === "hi" ? product.descriptionHi : product.description, details: [product.category, ...list(product.sizes)] };
+ });
+}
 function Storefront() {
  const [offers, setOffers] = useState<{ code: string }[]>([]); const [copied, setCopied] = useState(""); const [filter, setFilter] = useState("All"); const [products, setProducts] = useState<Product[]>([]); const [category, setCategory] = useState(""); const [search, setSearch] = useState(""); const [selected, setSelected] = useState<Product | null>(null); const [error, setError] = useState(""); const [loading, setLoading] = useState(true); const [retry, setRetry] = useState(0); const [notice, setNotice] = useState(""); const { language } = useCart();
  const [catalogPage, setCatalogPage] = useState(1); const [hasMoreProducts, setHasMoreProducts] = useState(false);
@@ -34,7 +44,6 @@ function Storefront() {
  useEffect(() => { fetch("/api/offers").then(r => { if (!r.ok) throw new Error(); return r.json(); }).then(data => setOffers(data.offers)).catch(() => {}); }, []);
  async function copyOffer(code: string) { try { await navigator.clipboard.writeText(code); setCopied(code); } catch { setCopied("error"); } }
  const savedIds = wishlistIds(useSyncExternalStore(subscribeWishlist, wishlistSnapshot, () => "[]"));
- const [lookbookIndex, setLookbookIndex] = useState(0);
  useEffect(() => {
   if (!("IntersectionObserver" in window) || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const root = document.querySelector("main");
@@ -89,31 +98,15 @@ function Storefront() {
  }, [filtersOpen]);
  const [sizeFilter, setSizeFilter] = useState(""); const [colorFilter, setColorFilter] = useState(""); const [maxPrice, setMaxPrice] = useState(""); const [sort, setSort] = useState("");
  const visible = useMemo(() => products.filter(p => (filter === "All" || (filter === "New Today" && p.isNewArrival) || (filter === "Under ₹500" && p.price < 500) || (filter === "Under ₹1000" && p.price < 1000)) && (!sizeFilter || list(p.sizes).includes(sizeFilter)) && (!colorFilter || list(p.colors).includes(colorFilter)) && (!maxPrice || p.price <= Number(maxPrice)) && (!category || p.category.toLowerCase() === category.toLowerCase()) && matchesSearch(p, search)).sort((a, b) => sort === "low" ? a.price - b.price : sort === "high" ? b.price - a.price : sort === "new" ? Number(b.isNewArrival) - Number(a.isNewArrival) || Date.parse(b.createdAt || "") - Date.parse(a.createdAt || "") || 0 : sort === "discount" ? (b.mrp > 0 ? (b.mrp - b.price) / b.mrp : 0) - (a.mrp > 0 ? (a.mrp - a.price) / a.mrp : 0) : sort === "name" ? (language === "hi" ? a.titleHi.localeCompare(b.titleHi, "hi") : a.title.localeCompare(b.title, "en")) : 0), [products, category, search, filter, sizeFilter, colorFilter, maxPrice, sort, language]); const arrivals = products.filter(p => p.isNewArrival);
- const heroCandidates = products.filter(product => product.inStock && product.stockQuantity > 0 && list(product.images).some(image => image && image !== "/placeholder.svg"));
- const heroProducts: Product[] = [];
- for (const product of [...heroCandidates].sort((a, b) => Number(b.isNewArrival) - Number(a.isNewArrival) || a.id.localeCompare(b.id))) {
-  if (!heroProducts.some(featured => featured.category.toLowerCase() === product.category.toLowerCase())) heroProducts.push(product);
- }
- for (const product of heroCandidates) if (heroProducts.length < 3 && !heroProducts.some(featured => featured.id === product.id)) heroProducts.push(product);
- const heroEdit = heroProducts.slice(0, 3);
  const suggestions = [...new Set(products.flatMap(p => [p.title, p.titleHi, p.category, ...(categorySynonyms[p.category] || [])]))].filter(Boolean);
  function clearFilters() { setFilter("All"); setSizeFilter(""); setColorFilter(""); setMaxPrice(""); setSort(""); setCategory(""); setSearch(""); }
  async function subscribe() { try { if (!("serviceWorker" in navigator) || !("PushManager" in window)) throw new Error("Notifications are not supported on this device."); const key = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY; if (!key) throw new Error("Notifications are not configured yet."); const registration = await navigator.serviceWorker.getRegistration(); if (!registration) throw new Error("Notifications are not configured yet."); const permission = await Notification.requestPermission(); if (permission !== "granted") throw new Error("Notification permission was not granted."); const padding = "=".repeat((4 - key.length % 4) % 4); const raw = atob((key + padding).replace(/-/g, "+").replace(/_/g, "/")); const subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(raw, c => c.charCodeAt(0)) }); const res = await fetch("/api/push/subscribe", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(subscription) }); if (!res.ok) throw new Error("Notification subscription is unavailable."); setNotice("Notifications enabled / सूचनाएँ चालू हैं"); } catch (e) { setNotice(e instanceof Error ? e.message : "Notifications unavailable"); } }
- const activeHero = heroEdit[lookbookIndex % (heroEdit.length || 1)];
- const slides = [
-  { eyebrow: "THE EVERYDAY EDIT", title: "Your closet,", accent: "but happier.", copy: "Fresh finds, bright prices, and styles made for every day." },
-  { eyebrow: "FRESH OFF THE RAIL", title: "New looks.", accent: "Same you.", copy: "Meet the latest pieces picked for your kind of day." },
-  { eyebrow: "THE GOOD DEAL EDIT", title: "Big style.", accent: "Little prices.", copy: "Discover more to love for less, all in one place." },
- ];
- const slide = slides[lookbookIndex];
  return <div className="min-h-screen bg-white pb-24 text-slate-900 sm:pb-0">
   <div className="coupon-ticker"><span>✦ LITTLE CODES, BIG JOY</span>{offers.filter(offer => ["GAON10", "FEST50"].includes(offer.code)).map(offer => <button key={offer.code} onClick={() => copyOffer(offer.code)}>{offer.code} <span>{copied === offer.code ? "COPIED ✓" : "· TAP TO COPY"}</span></button>)}<span role="status" className="sr-only">{copied === "error" ? "Could not copy code" : copied ? `${copied} copied` : ""}</span></div>
   <Header search={search} onSearch={setSearch} suggestions={suggestions}/>
   <main>
-   <section className="hero-wrap"><div className="hero-grid mx-auto grid max-w-7xl items-center gap-8 px-5 py-10 sm:grid-cols-2 sm:px-8 sm:py-14">
-    <div className="hero-copy"><span className="hero-eyebrow"><Sparkles size={15}/> {slide.eyebrow}</span><h1 className="mt-5 text-5xl font-black leading-[1.02] tracking-tight sm:text-7xl">{slide.title}<br/><span>{slide.accent}</span></h1><p className="mt-5 max-w-md text-base leading-7 text-slate-600 sm:text-lg">{slide.copy}</p><a href="#all-products" className="mt-7 inline-flex rounded-xl bg-rose-600 px-6 py-4 text-sm font-extrabold text-white shadow-lg shadow-rose-200">SHOP THE COLLECTION</a><LiveOrderTicker/><div className="mt-8 flex items-center gap-2" aria-label="Choose hero slide">{slides.map((item, index) => <button key={item.eyebrow} type="button" onClick={() => setLookbookIndex(index)} aria-label={`Show slide ${index + 1}`} aria-pressed={lookbookIndex === index} className={`hero-dot ${lookbookIndex === index ? "is-active" : ""}`}/>)}</div></div>
-    <div className="hero-stage"><div className="hero-orbit"/><span className="hero-sparkle hero-sparkle-one">✦</span><span className="hero-sparkle hero-sparkle-two">✳</span><span className="hero-stamp">YOUR DAILY<br/>STYLE FIX ✦</span>{activeHero ? <button type="button" onClick={() => setSelected(activeHero)} className="hero-product" aria-label={`View ${activeHero.title}`}><span className="hero-product-image relative"><BorderBeam/><img src={list(activeHero.images).find(image => image && image !== "/placeholder.svg")} onError={e => { e.currentTarget.style.display = "none"; }} alt={language === "hi" ? activeHero.titleHi : activeHero.title}/></span></button> : <div className="hero-placeholder">THE<br/>CLOSET<br/>EDIT.</div>}<span className="hero-floor-shadow"/><span className="hero-tag"><strong>NEW FINDS</strong><br/>made for you ✨</span></div>
-   </div></section>
+   <ClothingRailHero items={toRailGarments(products, language)} hanger="wood" autoplay eyebrow={language === "hi" ? "हर दिन का स्टाइल" : "THE EVERYDAY EDIT"} heading={language === "hi" ? "आपकी पसंद, आपका स्टाइल" : "Your closet, but happier."} caption={language === "hi" ? "हर दिन के लिए नए कपड़े और अच्छी कीमतें।" : "Fresh finds and bright prices for every day."} labels={{ front: "Front / आगे", back: "Back / पीछे", close: "Close / बंद करें", show: "Show / देखें" }} action={<a href="#all-products" className="inline-flex rounded-xl bg-rose-600 px-6 py-4 text-sm font-extrabold text-white">{language === "hi" ? "सभी कपड़े देखें" : "SHOP THE COLLECTION"}</a>}/>
+   <div className="mx-auto max-w-7xl px-4 sm:px-8"><LiveOrderTicker/></div>
    <div className="mx-auto max-w-7xl px-4 sm:px-8">
     <section id="categories" className="py-14"><div className="section-heading"><div><p>THE STYLE LINEUP</p><h2>{language === "hi" ? "श्रेणी से चुनें" : "Shop by category"}</h2></div>{category && <button onClick={() => setCategory("")} className="text-sm font-bold text-rose-600">Clear filter</button>}</div><CategoryDiagramGrid products={products} selected={category} onSelect={value => { setCategory(value); document.getElementById("all-products")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" }); }}/></section>
     <section className="border-t border-slate-100 py-12"><div className="section-heading"><div><p>FRESH ON THE RAIL</p><h2>{language === "hi" ? "आज का नया माल" : "New stock today"}</h2></div><a href="#all-products" className="text-sm font-bold text-rose-600">View all</a></div>{loading ? <p role="status" className="py-4 text-sm text-slate-500">Loading products / सामान लोड हो रहा है...</p> : error ? <p className="py-4 text-sm text-slate-500">Products unavailable / सामान उपलब्ध नहीं है</p> : arrivals.length ? <div className="stock-rail grid auto-cols-[70%] grid-flow-col gap-4 overflow-x-auto pb-4 sm:auto-cols-[30%] lg:auto-cols-[22%]">{arrivals.map(p => <ProductCard key={p.id} product={p} onDetails={setSelected}/>)}</div> : <p className="py-4 text-sm text-slate-500">New arrivals will appear here / नया माल जल्द आएगा</p>}</section>
