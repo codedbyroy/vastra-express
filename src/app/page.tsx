@@ -33,14 +33,33 @@ function Storefront() {
  const savedIds = wishlistIds(useSyncExternalStore(subscribeWishlist, wishlistSnapshot, () => "[]"));
  const [lookbookIndex, setLookbookIndex] = useState(0);
  useEffect(() => {
-  const cards = document.querySelectorAll<HTMLElement>(".motion-stagger > *, .motion-card");
   if (!("IntersectionObserver" in window) || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const root = document.querySelector("main");
+  if (!root) return;
+  const selector = ".motion-stagger > *, .motion-card";
+  const observed = new WeakSet<Element>();
   const observer = new IntersectionObserver(entries => entries.forEach(entry => {
    if (entry.isIntersecting) { entry.target.classList.add("motion-visible"); observer.unobserve(entry.target); }
   }), { threshold: 0.1 });
-  cards.forEach((card, index) => { if (!card.classList.contains("motion-visible")) { card.style.setProperty("--stagger-delay", `${(index % 8) * 50}ms`); observer.observe(card); } });
-  return () => observer.disconnect();
- });
+  const visit = (node: Element, callback: (card: HTMLElement) => void) => {
+   if (node instanceof HTMLElement && node.matches(selector)) callback(node);
+   node.querySelectorAll<HTMLElement>(selector).forEach(callback);
+  };
+  const observe = (card: HTMLElement) => {
+   if (observed.has(card) || card.classList.contains("motion-visible")) return;
+   observed.add(card);
+   const index = card.parentElement ? Array.from(card.parentElement.children).indexOf(card) : 0;
+   card.style.setProperty("--stagger-delay", `${(index % 8) * 50}ms`);
+   observer.observe(card);
+  };
+  visit(root, observe);
+  const mutations = new MutationObserver(records => records.forEach(record => {
+   record.removedNodes.forEach(node => { if (node instanceof Element && !node.isConnected) visit(node, card => { observer.unobserve(card); observed.delete(card); }); });
+   record.addedNodes.forEach(node => { if (node instanceof Element) visit(node, observe); });
+  }));
+  mutations.observe(root, { childList: true, subtree: true });
+  return () => { mutations.disconnect(); observer.disconnect(); };
+ }, []);
  const [filtersOpen, setFiltersOpen] = useState(false);
  const filtersRef = useRef<HTMLDivElement>(null);
  useEffect(() => {
