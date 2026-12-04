@@ -2,7 +2,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
-import { Product, list, colorName, colorImage } from "./ProductCard";
+import { Product, list, colorName, colorImage, imageFallback } from "./ProductCard";
 import { useCart } from "./CartProvider";
 
 export default function ProductDetailModal({ product, onClose }: { product: Product | null; onClose: () => void }) {
@@ -40,8 +40,8 @@ export default function ProductDetailModal({ product, onClose }: { product: Prod
   <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={product.title} onClick={e => e.stopPropagation()} className="relative flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl bg-white">
    <button onClick={onClose} className="absolute right-3 top-3 z-10 rounded-full bg-white p-2 shadow" aria-label="Close"><X size={20}/></button>
    <div className="min-h-0 flex-1 overflow-y-auto p-5"><div className="grid gap-5 sm:grid-cols-2"><div>
-    <img src={image} alt={language === "hi" ? product.titleHi : product.title} className="aspect-[4/5] w-full rounded-xl bg-[#f3eee6] object-cover" />
-    <div className="mt-2 flex gap-2 overflow-x-auto" aria-label="Product image gallery">{images.map((src, index) => <button key={`${src}-${index}`} onClick={() => setImageIndex(index)} aria-label={`View image ${index + 1}`} aria-pressed={imageIndex === index} className={`min-h-11 min-w-11 overflow-hidden rounded border ${imageIndex === index ? "ring-2 ring-[#263e37]" : ""}`}><img src={src} alt="" className="h-14 w-14 object-cover" /></button>)}</div>
+    <img key={image} src={image} onError={imageFallback} alt={language === "hi" ? product.titleHi : product.title} className="aspect-[4/5] w-full rounded-xl bg-[#f3eee6] object-cover" />
+    <div className="mt-2 flex gap-2 overflow-x-auto" aria-label="Product image gallery">{images.map((src, index) => <button key={`${src}-${index}`} onClick={() => setImageIndex(index)} aria-label={`View image ${index + 1}`} aria-pressed={imageIndex === index} className={`min-h-11 min-w-11 overflow-hidden rounded border ${imageIndex === index ? "ring-2 ring-[#263e37]" : ""}`}><img src={src} onError={imageFallback} alt="" className="h-14 w-14 object-cover" /></button>)}</div>
    </div><div><p className="text-xs font-bold uppercase tracking-widest text-[#b46f50]">{product.category}</p><h2 className="mt-2 font-serif text-2xl font-bold text-[#263e37]">{language === "hi" ? product.titleHi : product.title}</h2><p className="mt-2 text-xl font-bold">₹{product.price}</p><p className="mt-4 text-sm leading-7 text-[#555]">{language === "hi" ? product.descriptionHi : product.description}</p>
     <div className="mt-4 space-y-3 rounded-xl bg-[#f7f2ea] p-4 text-sm leading-6 text-[#263e37]"><p><strong>Sizes / आकार:</strong> {sizes.join(", ") || "Free Size"}</p>{product.measurements && <p><strong>Measurements / नाप:</strong> {product.measurements}</p>}{product.material && <p><strong>Material / कपड़ा:</strong> {product.material}</p>}<p><strong>Delivery / डिलीवरी:</strong> {product.deliveryTerms || "No delivery charge is added to the order total / ऑर्डर में डिलीवरी शुल्क नहीं जुड़ता।"}</p>{product.returnTerms && <p><strong>Returns / वापसी:</strong> {product.returnTerms}</p>}</div>
     {sizes.length > 0 && <fieldset className="mt-4"><legend className="text-sm font-bold">Size / आकार</legend><div className="mt-2 flex flex-wrap gap-2">{sizes.map(s => <button key={s} onClick={() => setSize(s)} aria-pressed={size === s} className={`min-h-11 min-w-11 rounded border px-3 text-sm ${size === s ? "border-[#263e37] bg-[#263e37] text-white" : "border-[#ccc]"}`}>{s}</button>)}</div></fieldset>}
