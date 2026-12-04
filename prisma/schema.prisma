@@ -44,6 +44,7 @@ model Product {
   colors String
   images String
   stockQuantity Int @default(0)
+  variants ProductVariant[]
   inStock Boolean @default(true)
   isNewArrival Boolean @default(false)
   soldCount Int @default(0)
@@ -105,4 +106,14 @@ model AuthRateLimit {
 model WebhookEvent {
   id String @id
   createdAt DateTime @default(now())
+}
+
+model ProductVariant {
+  id String @id @default(cuid())
+  productId String
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  size String @default("")
+  color String @default("")
+  stockQuantity Int @default(0)
+  @@unique([productId, size, color])
 }

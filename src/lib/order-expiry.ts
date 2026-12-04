@@ -12,8 +12,9 @@ export async function expireUnpaidOrders() {
       if (!order) return;
       const claimed = await tx.order.updateMany({ where: { id, paymentMethod: 'RAZORPAY', paymentStatus: 'PENDING', status: 'PLACED', createdAt: { lte: cutoff } }, data: { status: 'EXPIRED' } });
       if (!claimed.count) return;
-      const items: { productId: string; qty: number }[] = JSON.parse(order.itemsSnapshot);
+      const items: { productId: string; qty: number; variantId?: string }[] = JSON.parse(order.itemsSnapshot);
       for (const item of items) {
+        if (item.variantId) await tx.productVariant.updateMany({ where: { id: item.variantId }, data: { stockQuantity: { increment: item.qty } } });
         await tx.product.updateMany({ where: { id: item.productId }, data: { stockQuantity: { increment: item.qty }, inStock: true, soldCount: { decrement: item.qty } } });
       }
       await tx.user.update({ where: { id: order.userId }, data: { totalSpent: { decrement: order.total }, orderCount: { decrement: 1 } } });

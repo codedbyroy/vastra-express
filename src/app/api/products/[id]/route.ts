@@ -21,6 +21,7 @@ export async function PATCH(request: Request, { params }: Context) {
   for (const key of ['sizes', 'colors', 'images'] as const) if (key in body) { if (typeof body[key] !== 'string' && (!Array.isArray(body[key]) || body[key].some((v: unknown) => typeof v !== 'string'))) return NextResponse.json({ error: 'Invalid product' }, { status: 400 }); data[key] = typeof body[key] === 'string' ? body[key] : JSON.stringify(body[key]); }
   const id = (await params).id;
   if (!await prisma.product.findUnique({ where: { id } })) return NextResponse.json({ error: 'Product not found' }, { status: 404 });
+  if (('stockQuantity' in body || 'sizes' in body || 'colors' in body) && await prisma.productVariant.count({ where: { productId: id } })) return NextResponse.json({ error: 'Manage stock through variants' }, { status: 400 });
   return NextResponse.json({ product: await prisma.product.update({ where: { id }, data }) });
 }
 export async function DELETE(_request: Request, { params }: Context) {
