@@ -61,7 +61,7 @@ const productColors = [
 ];
 async function main() {
   for (const [i, [title, titleHi, category, mrp, price]] of products.entries()) {
-    const data = { title, titleHi, category, mrp, price, description: `Comfortable ${title.toLowerCase()} for everyday wear.`, descriptionHi: `${titleHi} आरामदायक और सुंदर।`, sizes: JSON.stringify(category === 'Saree' || category === 'Fabric' ? ['Free Size'] : category === 'Kids' ? ['2-3Y', '4-5Y', '6-7Y', '8-9Y'] : category === 'Pant' ? ['30', '32', '34', '36'] : ['S', 'M', 'L', 'XL']), colors: JSON.stringify([productColors[i]]), images: JSON.stringify([`/products/real/cloth-${String(i + 1).padStart(2, '0')}.jpg`]), isNewArrival: i < 12 };
+    const data = { title, titleHi, category, mrp, price, description: `Comfortable ${title.toLowerCase()} for everyday wear.`, descriptionHi: `${titleHi} आरामदायक और सुंदर।`, sizes: JSON.stringify(category === 'Saree' || category === 'Fabric' ? ['Free Size'] : category === 'Kids' ? ['2-3Y', '4-5Y', '6-7Y', '8-9Y'] : category === 'Pant' ? ['30', '32', '34', '36'] : ['S', 'M', 'L', 'XL']), colors: JSON.stringify([productColors[i]]), images: JSON.stringify([`/products/real/cloth-${String(i + 1).padStart(2, '0')}.jpg`]), isNewArrival: i < 12, stockQuantity: i % 10 === 0 ? 3 : 15, inStock: true };
     await db.product.upsert({ where: { id: `seed-product-${i+1}` }, update: data, create: { id: `seed-product-${i+1}`, ...data } });
   }
   for (const offer of [{ code: 'GAON10', title: '10% off', titleHi: '१०% छूट', discountPct: 10, flatDiscount: 0 }, { code: 'FEST50', title: '₹50 off', titleHi: '₹५० छूट', discountPct: 0, flatDiscount: 50 }]) await db.offer.upsert({ where: { code: offer.code }, update: offer, create: offer });
