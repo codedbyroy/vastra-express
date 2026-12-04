@@ -24,3 +24,44 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+@keyframes motion-enter {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes motion-pop {
+  0%, 100% { transform: scale(1); }
+ 45% { transform: scale(1.35); }
+ 75% { transform: scale(.92); }
+}
+@keyframes motion-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+@keyframes modal-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes modal-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes modal-rise-in { from { opacity: 0; transform: translateY(20px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes modal-rise-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(12px) scale(.98); } }
+
+.lookbook-switch { animation: motion-enter .4s ease both; }
+.deal-float { animation: motion-float 3s ease-in-out infinite; }
+.motion-stagger > *, .motion-card { animation: motion-enter .45s ease backwards; }
+.motion-stagger > :nth-child(2), .motion-card:nth-child(2) { animation-delay: .05s; }
+.motion-stagger > :nth-child(3), .motion-card:nth-child(3) { animation-delay: .1s; }
+.motion-stagger > :nth-child(4), .motion-card:nth-child(4) { animation-delay: .15s; }
+.motion-stagger > :nth-child(5), .motion-card:nth-child(5) { animation-delay: .2s; }
+.motion-stagger > :nth-child(6), .motion-card:nth-child(6) { animation-delay: .25s; }
+.motion-interactive { transition: transform .3s cubic-bezier(.2, 1.5, .4, 1), box-shadow .3s; }
+.motion-interactive:hover { transform: translateY(-4px); }
+.motion-interactive:active { transform: scale(.97); }
+.motion-pop { animation: motion-pop .4s ease; }
+.modal-backdrop { animation: modal-fade-in .25s ease both; }
+.modal-panel { animation: modal-rise-in .25s ease both; }
+.modal-backdrop.modal-exit { animation: modal-fade-out .2s ease both; }
+.modal-exit .modal-panel { animation: modal-rise-out .2s ease both; }
+
+@media (prefers-reduced-motion: reduce) {
+  html:focus-within { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  .motion-interactive:hover, .motion-interactive:active { transform: none; }
+}
