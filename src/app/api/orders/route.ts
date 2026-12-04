@@ -56,6 +56,7 @@ export async function POST(request: Request) {
     for (const item of items) {
       const updated = await tx.product.updateMany({ where: { id: item.productId, inStock: true, stockQuantity: { gte: item.qty } }, data: { stockQuantity: { decrement: item.qty }, soldCount: { increment: item.qty } } });
       if (!updated.count) throw new Error('INSUFFICIENT_STOCK');
+      await tx.product.updateMany({ where: { id: item.productId, stockQuantity: 0 }, data: { inStock: false } });
     }
     let order = await tx.order.create({ data: { userId, idempotencyKey, requestHash, addressSnapshot: JSON.stringify(body.address), itemsSnapshot: JSON.stringify(items), subtotal, discount, total, paymentMethod: body.paymentMethod } });
     const razorpayOrder = body.paymentMethod === 'RAZORPAY' ? await createRazorpayOrder(total * 100, order.id) : null;

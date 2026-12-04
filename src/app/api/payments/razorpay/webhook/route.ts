@@ -18,6 +18,13 @@ export async function POST(request: Request) {
       if (!order || order.paymentMethod !== 'RAZORPAY' || payment.amount !== order.total * 100 || payment.currency !== 'INR') throw new Error('Invalid payment');
       await recordCapturedPayment(order.id, payment.id);
     }
+    if (event?.event === 'refund.processed') {
+      const refund = event.payload?.refund?.entity;
+      if (typeof refund?.payment_id !== 'string' || refund.status !== 'processed' || !Number.isSafeInteger(refund.amount)) throw new Error('Invalid refund');
+      const order = await prisma.order.findUnique({ where: { razorpayPaymentId: refund.payment_id } });
+      if (!order || order.paymentMethod !== 'RAZORPAY' || order.total * 100 !== refund.amount || !['REFUND_PENDING', 'REFUNDED'].includes(order.paymentStatus)) throw new Error('Invalid refund transition');
+      await prisma.order.updateMany({ where: { id: order.id, paymentStatus: 'REFUND_PENDING', razorpayPaymentId: refund.payment_id }, data: { paymentStatus: 'REFUNDED' } });
+    }
     await prisma.webhookEvent.create({ data: { id: eventId } });
   } catch {
     if (await prisma.webhookEvent.findUnique({ where: { id: eventId } })) return NextResponse.json({ ok: true });

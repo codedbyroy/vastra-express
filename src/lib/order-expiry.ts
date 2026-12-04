@@ -14,7 +14,7 @@ export async function expireUnpaidOrders() {
       if (!claimed.count) return;
       const items: { productId: string; qty: number }[] = JSON.parse(order.itemsSnapshot);
       for (const item of items) {
-        await tx.product.updateMany({ where: { id: item.productId }, data: { stockQuantity: { increment: item.qty }, soldCount: { decrement: item.qty } } });
+        await tx.product.updateMany({ where: { id: item.productId }, data: { stockQuantity: { increment: item.qty }, inStock: true, soldCount: { decrement: item.qty } } });
       }
       await tx.user.update({ where: { id: order.userId }, data: { totalSpent: { decrement: order.total }, orderCount: { decrement: 1 } } });
     });
