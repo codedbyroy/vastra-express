@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import { Bell, Heart, SlidersHorizontal } from "lucide-react";
 import { CartProvider, useCart } from "@/components/CartProvider";
 import Header from "@/components/Header";
-import { BorderBeam, LiveOrderTicker } from "@/components/ui/magic-blocks";
+import { LiveOrderTicker } from "@/components/ui/magic-blocks";
 import CategoryDiagramGrid from "@/components/CategoryDiagramGrid";
 import ProductCard, { Product, imageFallback, list, subscribeWishlist, wishlistSnapshot, wishlistIds } from "@/components/ProductCard";
 import ProductDetailModal from "@/components/ProductDetailModal";
@@ -95,7 +95,8 @@ function Storefront() {
   <div className="coupon-ticker"><span>✦ LITTLE CODES, BIG JOY</span>{offers.filter(offer => ["GAON10", "FEST50"].includes(offer.code)).map(offer => <button key={offer.code} onClick={() => copyOffer(offer.code)}>{offer.code} <span>{copied === offer.code ? "COPIED ✓" : "· TAP TO COPY"}</span></button>)}<span role="status" className="sr-only">{copied === "error" ? "Could not copy code" : copied ? `${copied} copied` : ""}</span></div>
   <Header search={search} onSearch={setSearch} suggestions={suggestions}/>
   <main>
-   <section className="mx-auto grid max-w-7xl grid-cols-2 items-center gap-3 px-4 py-6 sm:gap-10 sm:px-8 sm:py-12">
+   <section className="mx-auto max-w-7xl px-4 py-6 sm:px-8 sm:py-12">
+    <div className="grid grid-cols-2 items-center gap-3 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:gap-10 sm:p-8">
     <div className="min-w-0">
      <p className="inline-block rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-bold leading-tight text-emerald-700 sm:text-sm">⚡ 30-Min Village Delivery · गाँव में तेज़ डिलीवरी</p>
      <h1 className="mt-3 text-2xl font-black leading-tight tracking-tight text-slate-900 sm:text-5xl">Fresh Village Styles, Honest Prices <span className="mt-1 block text-lg sm:text-3xl">गाँव का अपना स्टाइल स्टोर</span></h1>
@@ -104,7 +105,6 @@ function Storefront() {
     </div>
     <div className="min-w-0">
      {featured ? <button type="button" onClick={() => setSelected(featured)} className="relative block w-full overflow-hidden rounded-2xl border border-rose-100 bg-white p-2 text-left shadow-sm" aria-label={`View ${featured.title} details`}>
-      <BorderBeam/>
       {/* Product images are supplied by the store. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={list(featured.images)[0] || "/placeholder.svg"} onError={imageFallback} alt={featured.title} className="h-28 w-full rounded-xl object-cover sm:h-56"/>
@@ -112,10 +112,10 @@ function Storefront() {
       <span className="mt-2 block truncate text-xs font-bold text-slate-900 sm:text-base">{language === "hi" ? featured.titleHi : featured.title}</span>
       <span className="block text-sm font-black text-rose-600 sm:text-lg">₹{featured.price}</span>
      </button> : <div className="rounded-2xl border border-slate-100 bg-slate-50 p-4 text-xs text-slate-500">{loading ? "Loading deals / ऑफ़र लोड हो रहे हैं..." : "Deals coming soon / ऑफ़र जल्द आएंगे"}</div>}
-     <LiveOrderTicker/>
+    </div>
+    <div className="col-span-2"><LiveOrderTicker/></div>
     </div>
    </section>
-   <div className="mx-auto max-w-7xl px-4 sm:px-8"><LiveOrderTicker/></div>
    <div className="mx-auto max-w-7xl px-4 sm:px-8">
     <section id="categories" className="py-14"><div className="section-heading"><div><p>THE STYLE LINEUP</p><h2>{language === "hi" ? "श्रेणी से चुनें" : "Shop by category"}</h2></div>{category && <button onClick={() => setCategory("")} className="text-sm font-bold text-rose-600">Clear filter</button>}</div><CategoryDiagramGrid products={products} selected={category} onSelect={value => { setCategory(value); document.getElementById("all-products")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" }); }}/></section>
     <section className="border-t border-slate-100 py-12"><div className="section-heading"><div><p>FRESH ON THE RAIL</p><h2>{language === "hi" ? "आज का नया माल" : "New stock today"}</h2></div><a href="#all-products" className="text-sm font-bold text-rose-600">View all</a></div>{loading ? <p role="status" className="py-4 text-sm text-slate-500">Loading products / सामान लोड हो रहा है...</p> : error ? <p className="py-4 text-sm text-slate-500">Products unavailable / सामान उपलब्ध नहीं है</p> : arrivals.length ? <div className="stock-rail grid auto-cols-[70%] grid-flow-col gap-4 overflow-x-auto pb-4 sm:auto-cols-[30%] lg:auto-cols-[22%]">{arrivals.map(p => <ProductCard key={p.id} product={p} onDetails={setSelected}/>)}</div> : <p className="py-4 text-sm text-slate-500">New arrivals will appear here / नया माल जल्द आएगा</p>}</section>
