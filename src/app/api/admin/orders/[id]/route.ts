@@ -24,7 +24,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       if (!claimed.count) return NextResponse.json({ error: 'Order changed; please try again' }, { status: 409 });
       try { await refundPayment(order.razorpayPaymentId, order.id, order.total * 100); }
       catch { return NextResponse.json({ error: 'Refund pending or unavailable' }, { status: 503 }); }
-      await prisma.order.updateMany({ where: { id, paymentStatus: 'REFUND_PENDING' }, data: { paymentStatus: 'REFUNDED' } });
+      await prisma.order.updateMany({ where: { id, status: 'RETURN_REQUESTED', paymentStatus: 'REFUND_PENDING' }, data: { status: 'RETURNED', paymentStatus: 'REFUNDED' } });
       return NextResponse.json({ order: await prisma.order.findUnique({ where: { id } }) });
     }
   }
