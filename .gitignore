@@ -10,3 +10,4 @@ build/
 __pycache__/
 .venv/
 tsconfig.tsbuildinfo
+AGENTS.md
