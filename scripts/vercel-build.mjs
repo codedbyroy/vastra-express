@@ -13,7 +13,9 @@ try {
   const run = (...args) => execFileSync('npx', args, { stdio: 'inherit' });
   run('prisma', 'generate');
   run('next', 'build');
-  if (postgres && process.env.VERCEL_ENV === 'production') run('prisma', 'db', 'push', '--skip-generate');
+  if (postgres && (process.env.VERCEL_ENV === 'production' || (process.env.VERCEL && process.env.VERCEL_ENV !== 'preview'))) {
+    run('prisma', 'db', 'push', '--skip-generate');
+  }
 } finally {
   if (postgres) writeFileSync(path, original);
 }

@@ -1,1 +1,1 @@
-{ "regions": ["bom1"] }
+{ "regions": ["bom1"], "buildCommand": "npm run vercel-build" }
