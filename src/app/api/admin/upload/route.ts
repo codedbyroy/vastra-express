@@ -43,6 +43,7 @@ export async function POST(request: Request) {
   try {
     const response = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/upload`, { method: 'POST', body: upload });
     const data = await response.json();
+    if (!response.ok && typeof data?.error?.message === 'string') return NextResponse.json({ error: `Cloudinary error: ${data.error.message}` }, { status: 502 });
     if (!response.ok || typeof data.secure_url !== 'string' || typeof data.public_id !== 'string') throw new Error('Upload failed');
     return NextResponse.json({ url: data.secure_url, publicId: data.public_id });
   } catch {
